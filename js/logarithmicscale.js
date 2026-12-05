@@ -57,15 +57,26 @@ addLayer("ls", {
         ["display-text", function(){return `<span style="color: rgb(153,255,204)">Polygon Proliferation (Number Core buyable): x${format(buyableEffect("nc", 13).pow(100))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(153,255,204)">Doing It Later (Number Core buyable): x${format(buyableEffect("nc", 21).pow(100))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(153,255,0)">Core Boosters: x${format(player.cb.points.add(1).pow(100))}</span>`}],
-        ["display-text", function(){return `<span style="color: rgb(153,255,0)">Core Booster effect 1: x${format(player.cb.e1.add(1).pow(80))}</span>`}],
-        ["display-text", function(){return `<span style="color: rgb(153,255,0)">Core Booster effect 2: x${format(player.cb.e2.add(1).pow(85))}</span>`}],
-        ["display-text", function(){return `<span style="color: rgb(153,255,0)">Core Booster effect 3: x${format(player.cb.e3.add(1).pow(8))}</span>`}],
+        ["display-text", function(){
+            if (hasUpgrade("cb", 11)) return `<span style="color: rgb(153,255,0)">Core Booster effect 1: x${format(player.cb.e1.add(1).pow(80))}</span>`
+            return `<span style="color: rgb(153,255,0)">Core Booster effect 1: x1.000</span>`
+        }],
+        ["display-text", function(){
+            if (hasUpgrade("cb", 13)) return `<span style="color: rgb(153,255,0)">Core Booster effect 2: x${format(player.cb.e2.add(1).pow(85))}</span>`
+            return `<span style="color: rgb(153,255,0)">Core Booster effect 2: x1.000</span>`
+        }],
+        ["display-text", function(){
+            if (hasUpgrade("cb", 15)) return `<span style="color: rgb(153,255,0)">Core Booster effect 3: x${format(player.cb.e3.add(1).pow(8))}</span>`
+            return `<span style="color: rgb(153,255,0)">Core Booster effect 3: x1.000</span>`
+        }],
         "blank",
         ["display-text", function(){return `Row 3 boosts:`}],
         ["display-text", function(){return `<span style="color: rgb(255,153,255)">Addition: x${format(player.add.points.add(1).pow(1.75))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(255, 227, 128)">Type-FND Addition: x${format(player.add.additionTypeFunda.add(1).pow(3))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(128, 227, 255)">Type-PRM Addition: x${format(player.add.additionTypePrim.add(1).pow(3))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(255, 255, 255)">Type-POINT Addition: x${format(player.add.additionTypePoint.add(1).pow(3))}</span>`}],
+        ["display-text", function(){return `<span style="color: rgb(128, 255, 229)">Type-NCR Addition: x${format(player.add.additionTypeNC.add(1).pow(3))}</span>`}],
+        ["display-text", function(){return `<span style="color: rgb(255, 128, 160)">Type-ARH Addition: x${format(player.add.additionTypeArith.add(1).pow(3))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(255,204,255)">Multi Boost (Addition buyable): x${format(buyableEffect("add", 11).pow(5))}</span>`}],
         
         ["display-text", function(){return `<span style="color: rgb(255,153,255)">Subtraction: x${format(player.sub.points.add(1).pow(2.5))}</span>`}],
@@ -117,9 +128,18 @@ addLayer("ls", {
         ["display-text", function(){return `<span style="color: rgb(204,204,255)">Point-Slope Form (Vertex buyable): x${format(buyableEffect("poly", 12).pow(1.25))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(204,204,255)">Time Dilation (Vertex buyable): x${format(buyableEffect("poly", 13).pow(2))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(102,51,255)">Edges: x${format(player.poly.edges.add(1).pow(15))}</span>`}],
-        ["display-text", function(){return `<span style="color: rgb(204,102,204)">Length: x${format(player.poly.polyLength.add(1).pow(75))}</span>`}],
-        ["display-text", function(){return `<span style="color: rgb(255,102,153)">Width: x${format(player.poly.polyWidth.add(1).pow(80))}</span>`}],
-        ["display-text", function(){return `<span style="color: rgb(153,51,153)">Area: x${format(player.poly.area.add(1).pow(50))}</span>`}],
+        ["display-text", function(){
+            if (player.poly.polyLength.gt(1)) return `<span style="color: rgb(204,102,204)">Length: x${format(player.poly.polyLength.add(1).pow(75))}</span>`
+            return `<span style="color: rgb(204,102,204)">Length: x${format(player.poly.polyLength.add(1).pow(75))}</span>`
+        }],
+        ["display-text", function(){
+            if (player.poly.polyWidth.gt(1)) return `<span style="color: rgb(255,102,153)">Width: x${format(player.poly.polyWidth.add(1).pow(80))}</span>`
+            return `<span style="color: rgb(255,102,153)">Width: x${format(player.poly.polyWidth.add(1).pow(80))}</span>`
+        }],
+        ["display-text", function(){
+            if (player.poly.area.gt(1)) return `<span style="color: rgb(153,51,153)">Area: x${format(player.poly.area.add(1).pow(50))}</span>`
+            return `<span style="color: rgb(153,51,153)">Area: x${format(player.poly.area.add(1).pow(50))}</span>`
+        }],
         ["display-text", function(){return `<span style="color: rgb(51,51,255)">Compass level: x${format(buyableEffect("poly", 201).pow(100))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(51,51,255)">Straightedge level: x${format(buyableEffect("poly", 202).pow(75))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(51,0,153)">Triangles: x${format(player.poly.triangles.add(1).pow(30))}</span>`}],
@@ -127,12 +147,18 @@ addLayer("ls", {
         ["display-text", function(){return `<span style="color: rgb(51,0,153)">Pentagons: x${format(player.poly.pentagons.add(1).pow(34))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(51,0,153)">Hexagons: x${format(player.poly.hexagons.add(1).pow(36))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(51,51,255)">Constructor Sacrifice Progress: x${format(new Decimal("1e2500").pow(player.poly.challenges[11]))}</span>`}],
-        ["display-text", function(){return `<span style="color: rgb(204, 255, 204)">Dimensions: x${format(new Decimal("1e10").pow(new Decimal(10).pow(player.d.points)))}</span>`}],
+        ["display-text", function(){
+            if (player.d.points.gte(1)) return `<span style="color: rgb(204, 255, 204)">Dimensions: x${format(new Decimal("1e10").pow(new Decimal(10).pow(player.d.points)))}</span>`
+            return `<span style="color: rgb(204, 255, 204)">Dimensions: x1.000</span>`
+        }],
         "blank",
         ["display-text", function(){return `Row 6 boosts:`}],
         ["display-text", function(){return `<span style="color: rgb(153,255,255)">Planetary Fragments: x${format(player.pf.points.add(1).pow(12))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(153,153,153)">Stone: x${format(player.pf.stone.add(1).pow(4))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(255, 153, 102)">Copper: x${format(player.pf.copper.add(1).pow(4.5))}</span>`}],
+        ["display-text", function(){return `<span style="color: rgb(204,204,204)">Iron: x${format(player.pf.iron.add(1).pow(5))}</span>`}],
+        ["display-text", function(){return `<span style="color: rgb(255, 204, 0)">Gold: x${format(player.pf.gold.add(1).pow(5.5))}</span>`}],
+        ["display-text", function(){return `<span style="color: rgb(0, 255, 255)">Diamonds: x${format(player.pf.diamond.add(1).pow(6))}</span>`}],
     ],
 
     update(diff){
@@ -151,14 +177,16 @@ addLayer("ls", {
         if (buyableEffect("nc", 21).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("nc", 21).pow(100))
             
         if (player.cb.points.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.points.add(1).pow(100))
-        if (player.cb.e1.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.e1.add(1).pow(80))
-        if (player.cb.e2.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.e2.add(1).pow(85))
-        if (player.cb.e3.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.e3.add(1).pow(8))
+        if (hasUpgrade("cb", 11) && player.cb.e1.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.e1.add(1).pow(80))
+        if (hasUpgrade("cb", 13) && player.cb.e2.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.e2.add(1).pow(85))
+        if (hasUpgrade("cb", 15) && player.cb.e3.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.e3.add(1).pow(8))
 
         if (player.add.points.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.points.add(1).pow(1.75))
         if (player.add.additionTypeFunda.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.additionTypeFunda.add(1).pow(3))
         if (player.add.additionTypePrim.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.additionTypePrim.add(1).pow(3))
         if (player.add.additionTypePoint.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.additionTypePoint.add(1).pow(3))
+        if (player.add.additionTypeNC.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.additionTypeNC.add(1).pow(3))
+        if (player.add.additionTypeArith.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.additionTypeArith.add(1).pow(3))
         if (buyableEffect("add", 11).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("add", 11).pow(5))
             
         if (player.sub.points.gte(1)) player.ls.t0 = player.ls.t0.mul(player.sub.points.add(1).pow(2.5))
@@ -194,9 +222,9 @@ addLayer("ls", {
         if (buyableEffect("poly", 11).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("poly", 11).pow(5))
         if (buyableEffect("poly", 12).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("poly", 12).pow(1.25))
         if (buyableEffect("poly", 13).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("poly", 13).pow(2))
-        if (player.poly.polyLength.gte(1)) player.ls.t0 = player.ls.t0.mul(player.poly.polyLength.add(1).pow(75))
-        if (player.poly.polyWidth.gte(1)) player.ls.t0 = player.ls.t0.mul(player.poly.polyWidth.add(1).pow(80))
-        if (player.poly.area.gte(1)) player.ls.t0 = player.ls.t0.mul(player.poly.area.add(1).pow(50))
+        if (player.poly.polyLength.gt(1)) player.ls.t0 = player.ls.t0.mul(player.poly.polyLength.add(1).pow(75))
+        if (player.poly.polyWidth.gt(1)) player.ls.t0 = player.ls.t0.mul(player.poly.polyWidth.add(1).pow(80))
+        if (player.poly.area.gt(1)) player.ls.t0 = player.ls.t0.mul(player.poly.area.add(1).pow(50))
         if (player.poly.edges.gte(1)) player.ls.t0 = player.ls.t0.mul(player.poly.edges.add(1).pow(15))
         if (buyableEffect("poly", 201).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("poly", 201).pow(100))
         if (buyableEffect("poly", 202).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("poly", 202).pow(75))
@@ -211,6 +239,9 @@ addLayer("ls", {
         if (player.pf.points.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.points.add(1).pow(12))
         if (player.pf.stone.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.stone.add(1).pow(4))
         if (player.pf.copper.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.copper.add(1).pow(4.5))
+        if (player.pf.iron.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.iron.add(1).pow(5))
+        if (player.pf.gold.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.gold.add(1).pow(5.5))
+        if (player.pf.diamond.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.diamond.add(1).pow(6))
         
         //=====
         if (player.ls.t0.gt(0)) player.ls.t1 = player.ls.t0.add(1).log(10)

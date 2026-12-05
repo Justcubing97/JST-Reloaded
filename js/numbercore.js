@@ -8,9 +8,15 @@ addLayer("nc", {
 
         softcap1: new Decimal(0.25),
         softcap1Start: new Decimal("1e750"), //defaults for normal layers
+        softcap2: new Decimal(0.25),
+        softcap2Start: new Decimal("1e10000"),
     }},
     color: "rgb(0, 255, 204)",
-    requires: new Decimal("1e750"), // Can be a function that takes requirement increases into account
+    requires() {
+        if (inChallenge("ar", 23)) return new Decimal.tetrate(10, "1e308")
+        if (getClickableState("pf", 121)) return new Decimal.tetrate(10, "1e308")
+        return new Decimal("1e750")
+    }, // Can be a function that takes requirement increases into account
     resource: "Number Cores", // Name of prestige currency
     baseResource: "Numbers", // Name of resource prestige is based on
     baseAmount() {return player.p.points}, // Get the current amount of baseResource
@@ -44,9 +50,18 @@ addLayer("nc", {
         if (hasMilestone(layer, 9)) mult = mult.mul("1e10")
         if (hasMilestone(layer, 17)) mult = mult.mul("1e100")
 
+        layer = "mul"
+        if (hasUpgrade(layer, 92)) mult = mult.mul(upgradeEffect(layer, 92))
+
         layer = "div"
         if (hasUpgrade(layer, 11)) mult = mult.mul(100)
-        //exp 
+
+        layer = "pf"
+        mult = mult.mul(buyableEffect(layer, 21)[1])
+        //exp
+        layer = "d"
+        if (player.d.points.gte(5)) mult = mult.pow(1.025)
+
         layer = "ar"
         if (hasMilestone(layer, 17)) mult = mult.pow(player.ar.metaE2)
 
@@ -77,6 +92,7 @@ addLayer("nc", {
     },
     row: 1, // Row the layer is in on the tree (0 is the first row)
     layerShown(){
+        if (inChallenge("ar", 23)) return false
         if (hasUpgrade("poly", 107)) player.nc.unlocked = true
         return player.nc.unlocked
     },
@@ -89,6 +105,7 @@ addLayer("nc", {
         let keptUpgrades = []
 
         let keptBuyables = []
+        if (getBuyableAmount("nc", 22).gt(1)) keptBuyables.push(getBuyableAmount("nc", 22))
 
         // Stage 3, track which main features you want to keep - all upgrades, total points, specific toggles, etc.
         let keep = ["points", "buyables"];
@@ -98,6 +115,7 @@ addLayer("nc", {
         layerDataReset(this.layer, keep);
 
         // Stage 5, add back in the specific subfeatures you saved earlier
+        if (keptBuyables[0] != undefined) player.nc.buyables[22] = keptBuyables[0]
     }, //THANK YOU ESCAPEE FROM THE TMT SERVER
     tabFormat: [
         ["display-text", function(){return `You have <h2 style="color: rgb(0, 255, 204); text-shadow: 0px 0px 10px rgb(0, 255, 204)">${format(player.nc.points)}</h2> Number Cores (NC)`}],
@@ -263,6 +281,11 @@ addLayer("nc", {
                 let softcapStart = new Decimal("1e100")
 
                 if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+                
+                let softcap2 = new Decimal(0.08)
+                let softcap2Start = new Decimal("1e2000")
+
+                if (effect.gte(softcap2Start)) effect = effect.pow(softcap2).mul(new Decimal(softcap2Start).pow(decimalOne.sub(softcap2))) //softcap
 
                 return effect
             },
@@ -309,6 +332,7 @@ addLayer("nc", {
                 let final = base.mul(multi)
                 if (player.poly.area.gte(140)) final = final.div(player.poly.areaEffect2)
                 final = final.div(player.poly.trianglesEffect1)
+                if (hasUpgrade("ar", 42)) final = final.div(buyableEffect("poly", 202))
 
                 return final //if you add anything to the cost formula, make sure to update the buymax()!
                 //do this by using the reciprocoal function, and right after let timesBought
@@ -349,6 +373,7 @@ addLayer("nc", {
                 
                 let softcap = new Decimal(0.1)
                 let softcapStart = new Decimal("1e200")
+                if (hasUpgrade("ar", 42)) softcapStart = softcapStart.mul("1e200")
 
                 if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
 
@@ -360,6 +385,7 @@ addLayer("nc", {
                 //insert cost effects here
                 if (player.poly.area.gte(140)) timesBought = timesBought.mul(player.poly.areaEffect2)
                 timesBought = timesBought.mul(player.poly.trianglesEffect1)
+                if (hasUpgrade("ar", 42)) timesBought = timesBought.mul(buyableEffect("poly", 202))
 
                 timesBought = timesBought.mul(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
                 timesBought = timesBought.div(tmp[this.layer].buyables[this.id].base)
@@ -373,6 +399,7 @@ addLayer("nc", {
                 //insert cost effects here
                 if (player.poly.area.gte(140)) totalCost = totalCost.div(player.poly.areaEffect2)
                 totalCost = totalCost.div(player.poly.trianglesEffect1)
+                if (hasUpgrade("ar", 42)) totalCost = totalCost.div(buyableEffect("poly", 202))
 
                 let polynomial = new Decimal(tmp[this.layer].buyables[this.id].exponentialBase)
                 polynomial = polynomial.pow(timesBought).sub(1)
@@ -405,7 +432,7 @@ addLayer("nc", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasUpgrade("pf", 22)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -427,13 +454,88 @@ addLayer("nc", {
                 let effect = base.pow(amt)
                 
                 let softcap = new Decimal(0.1)
-                let softcapStart = new Decimal("1e10000")
+                let softcapStart = new Decimal("1e1000")
 
                 if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
 
                 return effect
             },
             unlocked() {return player.poly.challenges[11] >= 8},
+            buyMax() {
+                let timesBought = player[this.layer].points
+                //insert cost effects here
+
+                timesBought = timesBought.mul(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].base)
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+                timesBought = timesBought.add(1).log(tmp[this.layer].buyables[this.id].exponentialBase)
+                timesBought = timesBought.floor()
+
+                let totalCost = tmp[this.layer].buyables[this.id].base
+                totalCost = totalCost.mul(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+
+                //insert cost effects here
+
+                let polynomial = new Decimal(tmp[this.layer].buyables[this.id].exponentialBase)
+                polynomial = polynomial.pow(timesBought).sub(1)
+                polynomial = polynomial.div(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                totalCost = totalCost.mul(polynomial)
+                return [totalCost, timesBought]
+            },
+        },
+        22: {
+            base() {return new Decimal("1e4400")},
+            exponentialBase() {
+                let init = new Decimal("1e100")
+                return init
+            },
+            cost(x) {
+                let base = tmp[this.layer].buyables[this.id].base
+                let expbase = tmp[this.layer].buyables[this.id].exponentialBase
+                let multi = new Decimal(expbase).pow(x)
+
+                let final = base.mul(multi)
+
+                return final //if you add anything to the cost formula, make sure to update the buymax()!
+                //do this by using the reciprocoal function, and right after let timesBought
+                //also, after the line after initializing totalCost, use it with same function
+            },
+            title: "Overclocked Generators",
+            display() {
+                let added = ""
+                return "Multiplies the power of Mercury and Venus generators by x" + format(tmp[this.layer].buyables[this.id].effectBase) + " per purchase." + "\n" + "Bought: " + getBuyableAmount(this.layer, this.id) + added + "\n" + "Cost: " + format(this.cost()) + "\n" + "Effect: x" + format(this.effect())
+            },
+            canAfford() { return player[this.layer].points.gte(this.cost()) },
+            buy() {
+                if (false){
+                    let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
+                    let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
+                } else {
+                    player[this.layer].points = player[this.layer].points.sub(this.cost())
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                }
+            },
+            effectBase() {
+                let base = new Decimal(3)
+                return base
+            },
+            effect(x) {
+                if (getClickableState("div", 1001)) return new Decimal(1)
+                if (inChallenge("poly", 11)) return new Decimal(1)
+                let amt = x
+                let base = tmp[this.layer].buyables[this.id].effectBase
+
+                let effect = base.pow(amt)
+                
+                let softcap = new Decimal(0.33333)
+                let softcapStart = new Decimal("1e25")
+
+                if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+
+                return effect
+            },
+            unlocked() {return hasUpgrade("f", 52)},
             buyMax() {
                 let timesBought = player[this.layer].points
                 //insert cost effects here
@@ -468,6 +570,7 @@ addLayer("nc", {
         if (automationBoolean){
             let layer = "nc"
             let list = [11, 12, 13]
+            if (hasUpgrade("pf", 22)) list.push(21)
             for (const id of list){
                 if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                     tmp[layer].buyables[id].buy()
@@ -479,6 +582,7 @@ addLayer("nc", {
         let mult = new Decimal("1e750")
         if (hasUpgrade("ar", 31)) mult = mult.mul("1e250")
         mult = mult.mul(buyableEffect("nc", 21))
+        if (hasMilestone("p", 15)) mult = mult.mul("1e250")
         player.nc.softcap1Start = mult
     
         mult = new Decimal("0.25")
@@ -487,7 +591,7 @@ addLayer("nc", {
 
     glowColor() {
         let layer = "nc"
-        for (const id of [11, 12, 13, 21]) {
+        for (const id of [11, 12, 13, 21, 22]) {
             if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                 return "cyan"
             }
@@ -497,7 +601,7 @@ addLayer("nc", {
     },
     shouldNotify() {
         let layer = "nc"
-        for (const id of [11, 12, 13, 21]) {
+        for (const id of [11, 12, 13, 21, 22]) {
             if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                 return true
             }
@@ -506,8 +610,8 @@ addLayer("nc", {
     },
     branches: [["cb", 3]],
 
-    tooltip() {return format(player.nc.points) + " Number Cores (+" + format(getResetGain("nc")) + "/s)"},
     tooltip() {
+        if (getClickableState("pf", 121)) return "No Number Cores - prepared PC5"
         let text = format(player.nc.points) + " Number Cores (+" + format(getResetGain("nc")) + "/s)"
         if (player.nc.points.gte(player.nc.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.nc.softcap1Start)} - ^${format(player.nc.softcap1)}]`
         return text

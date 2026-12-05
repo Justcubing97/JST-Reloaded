@@ -19,6 +19,7 @@ addLayer("add", {
         additionTypeArith: new Decimal(0),
         
         additionTypeLimit: new Decimal(0),
+        acceleration: new Decimal(1),
 
         softcap1: new Decimal(0.25),
         softcap1Start: new Decimal("1e1000"), //defaults for normal layers
@@ -29,7 +30,10 @@ addLayer("add", {
 		style.background = "linear-gradient( rgb(102,51,204), rgb(255,153,255))";
 		return style;
 	},
-    requires: new Decimal("1e70"), // Can be a function that takes requirement increases into account
+    requires() {
+        if (getClickableState("pf", 124)) return new Decimal.tetrate(10, "1e308")
+        return new Decimal("1e70")
+    }, // Can be a function that takes requirement increases into account
     resource: "Addition", // Name of prestige currency
     baseResource: "Operation Power", // Name of resource prestige is based on
     baseAmount() {return player.ar.points}, // Get the current amount of baseResource
@@ -59,6 +63,9 @@ addLayer("add", {
         if (player.d.points.gte(1)) mult = mult.mul(25)
         if (player.d.points.gte(4)) mult = mult.mul("1e10")
         //exp 
+        layer = "d"
+        if (player.d.points.gte(5)) mult = mult.pow(1.025)
+
         layer = "poly"
         mult = mult.pow(player.poly.pentagonsEffect1)
 
@@ -152,6 +159,8 @@ addLayer("add", {
                 "blank",
                 ["clickables", [1]],
                 "blank",
+                ["display-text", function(){if (hasUpgrade("pf", 15)) return `Your Addition Acceleration is x${format(player.add.acceleration)}, which multiplies Addition before conversion.`}],
+                "blank",
                 ["row", [["bar", "addFundaBar"], ["blank", "8px", "8px"], ["clickable", 21]]],
                 "blank",
                 ["row", [["bar", "addPrimBar"], ["blank", "8px", "8px"], ["clickable", 22]]],
@@ -187,6 +196,9 @@ addLayer("add", {
         }
 
         if (!hasMilestone("poly", 3)) player.add.points = player.add.points.sub(takenAmount)
+
+        //acceleration
+        if (hasUpgrade("pf", 15)) takenAmount = takenAmount.mul(player.add.acceleration)
 
         if (type == "f"){
             if (takenAmount.add(player.add.additionTypeFunda).gte(player.add.additionTypeLimit)) player.add.additionTypeFunda = player.add.additionTypeLimit
@@ -510,7 +522,7 @@ addLayer("add", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (hasMilestone("poly", 1)){
+                if (hasMilestone("poly", 1) || player.d.points.gte(5)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -522,6 +534,7 @@ addLayer("add", {
             effectBase() {
                 let base = new Decimal(1.1)
                 if (hasUpgrade("cb", 12)) base = base.add(0.4)
+                if (hasMilestone("pb", 3)) base = base.add(player.cb.e5)
                 return base
             },
             effect(x) {
@@ -577,6 +590,7 @@ addLayer("add", {
         if (player.poly.area.gte(782)) mult = mult.mul(player.poly.areaEffect3)
         if (hasUpgrade("poly", 212)) mult = mult.mul("1e50")
         if (player.d.points.gte(4)) mult = mult.mul("1e10")
+        if (hasUpgrade("pf", 16)) mult = mult.mul("1e100")
 
         if (hasMilestone("div", 1)) mult = mult.pow(milestoneEffect("div", 1))
         if (hasMilestone("poly", 2)) mult = mult.pow(1.01)
@@ -588,6 +602,7 @@ addLayer("add", {
         let automationBoolean = false
 
         if (hasMilestone("poly", 1)) automationBoolean = true
+        if (player.d.points.gte(5)) automationBoolean = true
 
         if (automationBoolean){
             let layer = "add"
@@ -611,6 +626,20 @@ addLayer("add", {
         
         mult = new Decimal("1e1000")
         player.add.softcap1Start = mult
+
+        //accelration
+        mult = new Decimal(1)
+        if (hasUpgrade("pf", 15)) mult = new Decimal("1e10")
+
+        if (hasMilestone("div", 15)) mult = mult.mul("1e40")
+        if (hasMilestone("ar", 19)) mult = mult.mul("1e5")
+        if (hasUpgrade("pf", 22)) mult = mult.mul("1e15")
+        if (hasUpgrade("pf", 106)) mult = mult.mul(upgradeEffect("pf", 106))
+        if (hasUpgrade("ar", 44)) mult = mult.mul(player.ar.ac6)
+            
+        if (player.poly.area.gte(6413318)) mult = mult.pow(player.poly.areaMeta3)
+        
+        player.add.acceleration = mult
     },
 
     glowColor() {
@@ -634,6 +663,7 @@ addLayer("add", {
     },
 
     tooltip() {
+        if (getClickableState("pf", 124)) return "No Addition - prepared PC10"
         let text = format(player.add.points) + " Addition (+" + format(getResetGain("add")) + " Addition/s)"
         if (player.add.points.gte(player.add.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.add.softcap1Start)} - ^${format(player.add.softcap1)}]`
         return text

@@ -80,6 +80,8 @@ addLayer("div", {
                 "blank",
                 ["clickable", 1001],
                 "blank",
+                ["display-text", function(){if (player.div.gain.gte(player.div.softcap1Start) || player.div.points.gte(player.div.softcap1Start)) return `<span style="color: rgb(255,0,0);">Division softcap 1: ${format(player.div.softcap1Start)} - ^${format(player.div.softcap1)}</span>`}],
+                "blank",
                 "upgrades",
             ],
         },
@@ -120,7 +122,11 @@ addLayer("div", {
             title: "<h2>Enter Long Division</h2>",
             display() {
                 let extra = `You are not in Long Division. Enter Long Division to start gaining Division.`
-                if (getClickableState(this.layer, this.id)) extra = `You are in Long Division. You have spent ${formatTime(player.div.timeInLD)} in Long Division, granting you ${formatWhole(player.div.gain)} Division once you exit.<br><br>You will gain your next Division after ${formatTime(player.div.nextAt)} of being in Long Division.`
+                let extra2 = `You will gain your next Division after ${formatTime(player.div.nextAt)} of being in Long Division.`
+                let extra3 = `granting you ${formatWhole(player.div.gain)} Division once you exit.<br><br>${extra2}`
+                if (getClickableState("pf", 114)) extra3 = `but you can't gain Division because you prepared PC4.`
+                if (player.div.timeToNextBase.lt("1e-100")) extra2 = `You will gain Division in so little time it's meaningless to display the time you get your next!`
+                if (getClickableState(this.layer, this.id)) extra = `You are in Long Division. You have spent ${formatTime(player.div.timeInLD)} in Long Division, ${extra3}`
                 return `<span style="font-size: 16px"><i>\"Long Division. An operation, when done by hand, becomes one of the longest arithmetic operations in mathematics.\"</i><br><br>${extra}</span>`
             },
             canClick() {return hasUpgrade("poly", 27)},
@@ -490,6 +496,18 @@ addLayer("div", {
             done() { return player.div.points.gte("1e70") },
             unlocked() { return hasMilestone(this.layer, this.id - 1)},
         },
+        15: {
+            requirementDescription: "15: 1e108 Division",
+            effectDescription: "x1e40 to Addition Acceleration. What even is that?",
+            done() { return player.div.points.gte("1e108") },
+            unlocked() { return hasMilestone(this.layer, this.id - 1)},
+        },
+        16: {
+            requirementDescription: "16: 1.413e273 Division",
+            effectDescription: "The exponent has reached the equivalent of absolute zero. Therefore, -0.000015 to Division time scaling and x100 PF. x1e10 to Functions since you want that milestone.",
+            done() { return player.div.points.gte("1.413e273") },
+            unlocked() { return hasMilestone(this.layer, this.id - 1)},
+        },
     },
 
     update(diff){
@@ -524,10 +542,12 @@ addLayer("div", {
         if (hasUpgrade("div", 22)) mult = mult.sub(0.0001) //gives 1.0001
         if (hasMilestone("div", 11)) mult = mult.sub(0.00005) //gives 1.00005
         if (hasUpgrade("cb", 16)) mult = mult.sub(0.00001) //gives 1.00004
+        if (hasAchievement("pf", 14)) mult = mult.sub(0.00002) //gives 1.00002
+        if (hasMilestone("div", 16)) mult = mult.sub(0.000015) //gives 1.000005
 
         player.div.timeMultiplier = mult
 
-        if (getClickableState(this.layer, 1001)){
+        if (getClickableState(this.layer, 1001) || hasUpgrade("pf", 143)){
             let mult = new Decimal(1)
             //time dilation
             if (hasUpgrade("poly", 217)) mult = mult.mul(3)
@@ -550,18 +570,27 @@ addLayer("div", {
             if (hasUpgrade("div", 23)) reduction = reduction.mul(upgradeEffect("div", 23))
             if (hasUpgrade("div", 26)) reduction = reduction.mul(upgradeEffect("div", 26))
             if (hasUpgrade("pf", 12)) reduction = reduction.mul(100)
+            reduction = reduction.mul(buyableEffect("pf", 22)[1])
 
             reduction = reduction.pow(player.poly.pentagonsEffect1)
             if (player.d.points.gte(4)) reduction = reduction.pow(1.05)
             if (hasUpgrade("div", 25)) reduction = reduction.pow(1.25)
+            if (player.poly.area.gte(6413318)) reduction = reduction.pow(player.poly.areaMeta3)
+            if (player.d.points.gte(5)) reduction = reduction.pow(1.025)
 
-            player.div.gain = mult.mul(reduction)
+            mult = mult.mul(reduction)
 
             let layer = "div"
             if (mult.gte(player[layer].softcap1Start)) mult = mult.pow(player[layer].softcap1).mul(new Decimal(player[layer].softcap1Start).pow(decimalOne.sub(player[layer].softcap1)))
 
+            player.div.gain = mult
+            if (getClickableState("pf", 114)) player.div.gain = new Decimal(0)
+
             player.div.nextAt = new Decimal(player.div.timeToNextBase).mul(player.div.timeMultiplier.pow(player.div.gain.div(reduction)))
         }
+
+        //passive
+        if (hasUpgrade("pf", 143)) player.div.points = player.div.points.add(player.div.gain.mul(diff))
 
         let automationBooleanBuyable = false
 
@@ -600,7 +629,7 @@ addLayer("div", {
                 }
             }
         }
-        if (player.div.gain.gte(player.div.points.div(100)) && hasUpgrade("poly", 27)) return "rgb(255,153,255)"
+        if (player.div.gain.gte(player.div.points.div(100)) && hasUpgrade("poly", 27) && !hasUpgrade("pf", 143)) return "rgb(255,153,255)"
         for (const id of [11]) {
             if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                 return "cyan"
@@ -621,7 +650,9 @@ addLayer("div", {
     },
 
     tooltip() {
-        if (getClickableState(this.layer, 1001)) return format(player.div.points) + " Division (+" + format(player.div.gain) + " Division on reset)"
+        if (getClickableState("pf", 114)) return "No Division - prepared PC4"
+        if (hasUpgrade("pf", 143)) return format(player.div.points) + " Division (+" + format(player.div.gain) + " Division/s)"
+        else if (getClickableState(this.layer, 1001)) return format(player.div.points) + " Division (+" + format(player.div.gain) + " Division on reset)"
         return format(player.div.points) + " Division (not in Long Division)"
     },
 })

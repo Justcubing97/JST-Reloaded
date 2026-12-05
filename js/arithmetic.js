@@ -44,6 +44,10 @@ addLayer("ar", {
         metaE2: new Decimal(1),
         metaE3: new Decimal(1),
         metaE4: new Decimal(1),
+        metaE5: new Decimal(1),
+
+        ac6: new Decimal(0),
+        ac6Gain: new Decimal(0),
 
         softcap1: new Decimal(0.25),
         softcap1Start: new Decimal("1e1000"), //defaults for normal layers
@@ -52,12 +56,23 @@ addLayer("ar", {
         softcapFunc1Start: new Decimal("1e250"), //defaults for normal layers
         softcapFunc2: new Decimal(0.2),
         softcapFunc2Start: new Decimal("1e3000"), //defaults for normal layers
+        softcapFunc3: new Decimal(0.15),
+        softcapFunc3Start: new Decimal("1e5000"), //defaults for normal layers
     }},
     color: "rgb(255,0,102)",
-    requires: new Decimal("1e40"), // Can be a function that takes requirement increases into account
+    requires() {
+        if (inChallenge("ar", 23)) return new Decimal("1e10000")
+        return new Decimal("1e40")
+    }, // Can be a function that takes requirement increases into account
     resource: "Operation Power", // Name of prestige currency
-    baseResource: "Numbers ", // Name of resource prestige is based on
-    baseAmount() {return player.p.points}, // Get the current amount of baseResource
+    baseResource() {
+        if (inChallenge("ar", 23)) return "Fundamentality"
+        return "Numbers"
+    }, // Can be a function that takes requirement increases into account
+    baseAmount() {
+        if (inChallenge("ar", 23)) return player.f.points
+        return player.p.points
+    }, // Can be a function that takes requirement increases into account
     type: "normal", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
     exponent: 0.32, // Prestige currency exponent
     gainMult() { // Calculate the multiplier for main currency from bonuses
@@ -98,6 +113,8 @@ addLayer("ar", {
         if (hasUpgrade(layer, 11)) mult = mult.pow(1.05)
         //other hypers
         //time dilations/chals
+            
+        if (inChallenge(layer, 23)) mult = mult.pow(0.1)
         //final
         return mult
     }, //primary multi
@@ -150,9 +167,11 @@ addLayer("ar", {
         layer = "mul"
         if (hasUpgrade(layer, 11)) mult = mult.mul(100000)
         if (hasUpgrade(layer, 71)) mult = mult.mul("1e15")
+        if (hasUpgrade(layer, 113)) mult = mult.mul(upgradeEffect(layer, 93).pow(10))
 
         layer = "d"
         if (player.d.points.gte(2)) mult = mult.mul(125)
+        if (player.d.points.gte(5)) mult = mult.pow(1.025)
             
         layer = "poly"
         if (hasUpgrade(layer, 17)) mult = mult.mul("1e10")
@@ -201,6 +220,8 @@ addLayer("ar", {
             if (type == 4) mult = mult.mul(player.ar.effectGTE.add(1))
             if (type == 3) mult = mult.mul(player.ar.effectGT.add(1))
         }
+    
+        if (hasUpgrade(layer, 93)) mult = mult.mul(upgradeEffect(layer, 93))
         
         layer = "d"
         if (player.d.points.gte(1)) mult = mult.mul(25)
@@ -223,6 +244,11 @@ addLayer("ar", {
         //other hypers
         //time dilations/chals
         //softcaps + after softcap boosts
+        let softcap = new Decimal(0.25)
+        let softcapStart = new Decimal("1e3000")
+
+        if (mult.gte(softcapStart)) mult = mult.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+
         return mult
     },
     clickIneqButton_ARH(){
@@ -294,8 +320,22 @@ addLayer("ar", {
         }
         if (hasUpgrade("poly", 14)) keptUpgrades.push(17)
 
+        for (const id of [101, 102, 103, 104, 105, 106, 107, 111, 112, 113, 114, 115, 116, 117]) {
+            if (hasUpgrade("ar", id)) {
+                keptUpgrades.push(id)
+            }
+        }
+
         if (challengeCompletions("poly", 11) >= 4){
             for (const id of [31, 32, 33, 34, 35, 36, 37]) {
+                if (hasUpgrade("ar", id)) {
+                    keptUpgrades.push(id)
+                }
+            }
+        }
+
+        if (hasMilestone("pf", 9)){
+            for (const id of [41, 42, 43, 44, 45, 46, 47]) {
                 if (hasUpgrade("ar", id)) {
                     keptUpgrades.push(id)
                 }
@@ -312,12 +352,15 @@ addLayer("ar", {
         if (hasChallenge("ar", 22)) keptChallenges.push(22)
         if (resettingLayer == "pf") keptChallenges = []
         if (hasUpgrade("pf", 114)) keptChallenges.push(11, 12, 13)
+        if (hasMilestone("pb", 5)) keptChallenges.push(21, 22)
 
         let keptMilestones = []
         if (hasMilestone("ar", 16)) keptMilestones.push("16")
         if (resettingLayer == "pf") keptMilestones = []
+
+        let keptAC6 = player.ar.ac6
         // Stage 3, track which main features you want to keep - all upgrades, total points, specific toggles, etc.
-        let keep = [];
+        let keep = ["buyables"];
 
         // Stage 4, do the actual data reset
         layerDataReset(this.layer, keep);
@@ -327,6 +370,8 @@ addLayer("ar", {
         player[this.layer].milestones.push(...keptMilestones)
         setClickableState("ar", 1001, keptAR1001State)
         keptChallenges.forEach(element => player[this.layer].challenges[element] = 1)
+
+        player.ar.ac6 = keptAC6
     }, //THANK YOU ESCAPEE FROM THE TMT SERVER
 
     tabFormat: {
@@ -335,7 +380,10 @@ addLayer("ar", {
                 ["display-text", function(){return `You have <h2 style="color: rgb(255,0,102); text-shadow: 0px 0px 10px rgb(255,0,102)">${format(player.ar.points)}</h2> Operation Power (OP)`}],
                 "prestige-button",
                 ["blank", "4px"],
-                ["display-text", function(){return `You have ${format(player.p.points)} Numbers.`}],
+                ["display-text", function(){
+                    if (inChallenge("ar", 23)) return `You have ${format(player.f.points)} Fundamentality.`
+                    return `You have ${format(player.p.points)} Numbers.`
+                }],
                 "blank",
                 ["display-text", function(){return `You have <h2 style="color: rgb(255,0,102); text-shadow: 0px 0px 10px rgb(255,0,102)">${format(player.ar.eqPoints)}</h2> Equation Points (EP)`}],
                 "blank",
@@ -381,7 +429,7 @@ addLayer("ar", {
                 "blank",
                 "h-line",
                 "blank",
-                "upgrades",
+                ["upgrades", [1, 2, 3, 4]],
             ],
         },
         "Inequalities": {
@@ -389,7 +437,10 @@ addLayer("ar", {
                 ["display-text", function(){return `You have <h2 style="color: rgb(255,0,102); text-shadow: 0px 0px 10px rgb(255,0,102)">${format(player.ar.points)}</h2> Operation Power (OP)`}],
                 "prestige-button",
                 ["blank", "4px"],
-                ["display-text", function(){return `You have ${format(player.p.points)} Numbers.`}],
+                ["display-text", function(){
+                    if (inChallenge("ar", 23)) return `You have ${format(player.f.points)} Fundamentality.`
+                    return `You have ${format(player.p.points)} Numbers.`
+                }],
                 "blank",
                 ["clickables", [2]],
                 "blank",
@@ -403,7 +454,10 @@ addLayer("ar", {
                 ["display-text", function(){if (hasUpgrade("mul", 32)) return `<span style="color: rgb(255,204,153);">GT multiplies GTE by x${format(player.ar.effectGT)}</span>`}],
                 "blank",
                 ["display-text", function(){return `You have <h2 style="color: rgb(204,0,80); text-shadow: 0px 0px 10px rgb(204,0,80)">${format(player.ar.arFunction)}</h2> Functions (FN)`}],
-                ["display-text", function(){return `You are gaining ${format(player.ar.arFunctionGain)} Functions per second.`}],
+                ["display-text", function(){
+                    if (getClickableState("pf", 112)) return `You can't gain Functions because you prepared PC2.`
+                    return `You are gaining ${format(player.ar.arFunctionGain)} Functions per second.`
+                }],
                 ["blank", "4px"],
                 ["display-text", function(){if (hasMilestone("ar", 1)) return `Functions multiply Points by x${format(player.ar.functionE1)}`}],
                 ["display-text", function(){if (hasUpgrade("ar", 23)) return `Functions multiply Variables by x${format(player.ar.functionE2)}`}],
@@ -420,9 +474,11 @@ addLayer("ar", {
                 ["display-text", function(){if (hasMilestone("ar", 17)) return `<b>Meta-effect 2: Functions raise the above 11 effects and Number Cores by ^${format(player.ar.metaE2, 6)}</b>`}],
                 ["display-text", function(){if (hasUpgrade("cb", 15)) return `<b>Meta-effect 3: Functions raise the above 12 effects and Addition by ^${format(player.ar.metaE3, 6)}</b>`}],
                 ["display-text", function(){if (hasMilestone("div", 14)) return `<b>Meta-effect 4: Functions raise the above 13 effects and Constructor Shapes by ^${format(player.ar.metaE4, 6)}</b>`}],
+                ["display-text", function(){if (hasAchievement("pf", 12)) return `<b>Meta-effect 5: Functions raise the above 14 effects and Emeralds by ^${format(player.ar.metaE5, 6)}</b>`}],
                 "blank",
                 ["display-text", function(){if (player.ar.arFunction.gte(player.ar.softcapFunc1Start)) return `<span style="color: rgb(255,0,0);">Function softcap 1: ${format(player.ar.softcapFunc1Start)} - ^${format(player.ar.softcapFunc1)}</span>`}],
                 ["display-text", function(){if (player.ar.arFunction.gte(player.ar.softcapFunc2Start)) return `<span style="color: rgb(255,0,0);">Function softcap 2: ${format(player.ar.softcapFunc2Start)} - ^${format(player.ar.softcapFunc2)}</span>`}],
+                ["display-text", function(){if (player.ar.arFunction.gte(player.ar.softcapFunc3Start)) return `<span style="color: rgb(255,0,0);">Function softcap 3: ${format(player.ar.softcapFunc3Start)} - ^${format(player.ar.softcapFunc3)}</span>`}],
                 "blank",
                 "h-line",
                 "blank",
@@ -437,11 +493,49 @@ addLayer("ar", {
                 ["display-text", function(){return `You have <h2 style="color: rgb(255,0,102); text-shadow: 0px 0px 10px rgb(255,0,102)">${format(player.ar.points)}</h2> Operation Power (OP)`}],
                 "prestige-button",
                 ["blank", "4px"],
-                ["display-text", function(){return `You have ${format(player.p.points)} Numbers.`}],
+                ["display-text", function(){
+                    if (inChallenge("ar", 23)) return `You have ${format(player.f.points)} Fundamentality.`
+                    return `You have ${format(player.p.points)} Numbers.`
+                }],
                 "blank",
                 "challenges",
             ],
             unlocked() {return hasUpgrade("ar", 27)},
+        },
+        "Full AC6": {
+            content: [
+                ["display-text", function(){return `You have <h2 style="color: rgb(255,0,102); text-shadow: 0px 0px 10px rgb(255,0,102)">${format(player.ar.points)}</h2> Operation Power (OP)`}],
+                "prestige-button",
+                ["blank", "4px"],
+                ["display-text", function(){
+                    if (inChallenge("ar", 23)) return `You have ${format(player.f.points)} Fundamentality.`
+                    return `You have ${format(player.p.points)} Numbers.`
+                }],
+                "blank",
+                ["challenge", [23]],
+                "blank",
+                ["display-text", "Restrictions:"],
+                ["display-text", function(){return `On entry and exit, Shapes are reset. This is primarily for PC9.`}],
+                ["display-text", function(){return `The Primitive, Number Core, and Core Booster layers are gone.`}],
+                ["display-text", function(){return `They are replaced with the Roman Numeral layer.`}],
+                ["display-text", function(){return `Operation Power is affected directly by Fundamentality.`}],
+                ["display-text", function(){return `^0.1 Points and Fundamentality.`}],
+                "blank",
+                ["display-text", function(){return `In the Roman Numeral layer, there are upgrades and buyables and whatnot.`}],
+                ["display-text", function(){return `Points will always have a "shadow boost" to Roman Essence of a triple logarithm.`}],
+                ["display-text", function(){return `Unless explicitly done or in AC6, the layer itself and its boosts will be removed.`}],
+                "blank",
+                ["display-text", function(){return `Inside AC6, you can generate AC6 Points, the gain of which is determined by a logarithm.`}],
+                ["display-text", function(){return `You can spend AC6 Points on upgrades that help normal or Roman progression.`}],
+                "blank",
+                ["display-text", function(){return `You have <h2 style="color: rgb(255,0,102); text-shadow: 0px 0px 10px rgb(255,0,102)">${format(player.ar.ac6)}</h2> AC6 Points`}],
+                ["display-text", function(){return `You are gaining +${format(player.ar.ac6Gain)} AC6 Points per second`}],
+                "blank",
+                "buyables",
+                "blank",
+                ["upgrades", [10, 11]]
+            ],
+            unlocked() {return hasMilestone("pb", 5)},
         },
     },
 
@@ -657,6 +751,68 @@ addLayer("ar", {
             cost: new Decimal("1e1460"),
             unlocked() {return challengeCompletions("poly", 11) >= 4},
         },
+        
+        41: {
+            title: "Radian Precision",
+            description: "+0.1 to the base of Compass's effect.",
+            cost: new Decimal("1e4800"),
+            unlocked() {return hasMilestone("pf", 9)},
+        },
+        42: {
+            title: "Measurments in Light",
+            description: "The Straightedge effect divides the cost of \"Polygon Proliferation\" and delay its softcap.",
+            cost: new Decimal("1e5250"),
+            unlocked() {return hasMilestone("pf", 9)},
+        },
+        43: {
+            title: "Expanding the Cartesian System",
+            description: "The softcap of CS now powers by ^0.3.",
+            cost: new Decimal("1e5600"),
+            unlocked() {return hasMilestone("pf", 9)},
+        },
+        44: {
+            title: "Arithmetic Progression",
+            description: "x250 AC6 Point gain, and it boosts Addition Acceleration.",
+            cost: new Decimal("1e7650"),
+            unlocked() {return hasMilestone("pf", 9)},
+        },
+        
+        101: {
+            title: "Carbon Atom Manipulation",
+            description: "x100 Diamonds.",
+            cost: new Decimal("100000"),
+            currencyDisplayName: "AC6 Points",
+            currencyInternalName: "ac6",
+            currencyLayer: "ar",
+            unlocked() {return player.ar.buyables[11].gte(3)},
+        },
+        102: {
+            title: "Potential for Life",
+            description: "x1,000,000 to the power of Earth and Mars generators.",
+            cost: new Decimal("1e12"),
+            currencyDisplayName: "AC6 Points",
+            currencyInternalName: "ac6",
+            currencyLayer: "ar",
+            unlocked() {return player.ar.buyables[11].gte(6)},
+        },
+        103: {
+            title: "High Risk, Higher Reward",
+            description: "Bonus multiplier is now x4.",
+            cost: new Decimal("5e14"),
+            currencyDisplayName: "AC6 Points",
+            currencyInternalName: "ac6",
+            currencyLayer: "ar",
+            unlocked() {return player.ar.buyables[11].gte(9)},
+        },
+        104: {
+            title: "Powers of 1000",
+            description: "Vinculum Tier scales slower after Tier 15.",
+            cost: new Decimal("1e20"),
+            currencyDisplayName: "AC6 Points",
+            currencyInternalName: "ac6",
+            currencyLayer: "ar",
+            unlocked() {return player.ar.buyables[11].gte(12)},
+        },
     },
 
     milestones: {
@@ -778,6 +934,18 @@ addLayer("ar", {
             requirementDescription: "18: 1e2500 Functions",
             effectDescription: "When is this layer going to end??? ^1.05 CS and Multiplication boosts Hexagons.",
             done() { return player.ar.arFunction.gte("1e2500") },
+            unlocked() { return hasMilestone(this.layer, this.id - 1)},
+        },
+        19: {
+            requirementDescription: "19: 1e4800 Functions",
+            effectDescription: "Accelerate Addition by x100,000.",
+            done() { return player.ar.arFunction.gte("1e4800") },
+            unlocked() { return hasMilestone(this.layer, this.id - 1)},
+        },
+        20: {
+            requirementDescription: "20: 1e10,000 Functions",
+            effectDescription: "If you have at least 40 Planetary Boosters, you are 10x as likely to get Bonus. Additionally, x25 PF.",
+            done() { return player.ar.arFunction.gte("e1e4") },
             unlocked() { return hasMilestone(this.layer, this.id - 1)},
         },
     },
@@ -1021,6 +1189,93 @@ addLayer("ar", {
                 player.ar.points = new Decimal(0)
             },
         },
+        23: {
+            name: "Arithmetic Challenge 6",
+            challengeDescription: "<i>\"You travel to a completely different universe. Where are the standard Arabic numerals?\"</i><br><br>For a full explanation of this challenge, see the dedicated AC6 tab. This challenge is the ONLY one of its kind.",
+            goalDescription: "Have x points.",
+            rewardDescription: "see the tab",
+            canComplete: function() {return false},
+            unlocked() {return hasMilestone("pb", 5)},
+            onEnter() {
+                player.poly.points = new Decimal(0)
+            },
+            onExit() {
+                doReset("pf", true)
+            },
+        },
+    },
+
+    buyables: {
+        11: {
+            base() {return new Decimal("100")},
+            exponentialBase() {
+                let init = new Decimal("40")
+                return init
+            },
+            cost(x) {
+                let base = tmp[this.layer].buyables[this.id].base
+                let expbase = tmp[this.layer].buyables[this.id].exponentialBase
+                let multi = new Decimal(expbase).pow(x)
+
+                let final = base.mul(multi)
+
+                return final //if you add anything to the cost formula, make sure to update the buymax()!
+                //do this by using the reciprocoal function, and right after let timesBought
+                //also, after the line after initializing totalCost, use it with same function
+            },
+            title: "IXCM Repetition",
+            display() {
+                return "Multiplies Roman Essence by x" + format(tmp[this.layer].buyables[this.id].effectBase) + " per purchase." + "\n" + "Bought: " + getBuyableAmount(this.layer, this.id) + "\n" + "Cost: " + format(this.cost()) + "\n" + "Effect: x" + format(this.effect()) + "<br><i>Every 3rd purchase unlocks an upgrade.</i>"
+            },
+            canAfford() { return player[this.layer].ac6.gte(this.cost()) },
+            buy() {
+                if (false){
+                    let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
+                    let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
+                } else {
+                    player[this.layer].ac6 = player[this.layer].ac6.sub(this.cost())
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                }
+            },
+            effectBase() {
+                let base = new Decimal(3)
+                return base
+            },
+            effect(x) {
+                let base = tmp[this.layer].buyables[this.id].effectBase
+                let effect = base.pow(x)
+                
+                let softcap = new Decimal(0.5)
+                let softcapStart = new Decimal("1e10")
+
+                if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+
+                return effect
+            },
+            unlocked() {return true},
+            buyMax() {
+                let timesBought = player[this.layer].ac6
+                //insert cost effects here
+
+                timesBought = timesBought.mul(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].base)
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+                timesBought = timesBought.add(1).log(tmp[this.layer].buyables[this.id].exponentialBase)
+                timesBought = timesBought.floor()
+
+                let totalCost = tmp[this.layer].buyables[this.id].base
+                totalCost = totalCost.mul(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+
+                //insert cost effects here
+
+                let polynomial = new Decimal(tmp[this.layer].buyables[this.id].exponentialBase)
+                polynomial = polynomial.pow(timesBought).sub(1)
+                polynomial = polynomial.div(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                totalCost = totalCost.mul(polynomial)
+                return [totalCost, timesBought]
+            },
+        },
     },
 
     update(diff){
@@ -1043,6 +1298,7 @@ addLayer("ar", {
             if (hasMilestone("div", 2)) mult = mult.mul("1e10")
             if (hasUpgrade("mul", 71)) mult = mult.mul("1e15")
             mult = mult.mul(player.poly.squaresEffect1)
+            if (hasUpgrade("mul", 113)) mult = mult.mul(upgradeEffect("mul", 93).pow(15))
 
             if (hasUpgrade("poly", 17) && !(getClickableState("sub", 1001) && getClickableState("sub", 42))){
                 if (player.ar.arithBar1Value.lte(0.4) || hasChallenge("ar", 12)) mult = mult.mul(player.ar.effectPV2)
@@ -1143,10 +1399,14 @@ addLayer("ar", {
         if (hasMilestone("ar", 10)) mult = mult.mul(player.ar.functionE7)
         if (hasUpgrade("mul", 22)) mult = mult.mul(upgradeEffect("mul", 22))
         if (hasUpgrade("poly", 14)) mult = mult.mul("1e10")
+        if (hasMilestone("div", 16)) mult = mult.mul("1e10")
+            
+        if (player.d.points.gte(5)) mult = mult.pow(1.025)
 
         let layer = "ar"
         if (mult.gte(player[layer].softcapFunc1Start)) mult = mult.pow(player[layer].softcapFunc1).mul(new Decimal(player[layer].softcapFunc1Start).pow(decimalOne.sub(player[layer].softcapFunc1)))
         if (mult.gte(player[layer].softcapFunc2Start)) mult = mult.pow(player[layer].softcapFunc2).mul(new Decimal(player[layer].softcapFunc2Start).pow(decimalOne.sub(player[layer].softcapFunc2)))
+        if (mult.gte(player[layer].softcapFunc3Start)) mult = mult.pow(player[layer].softcapFunc3).mul(new Decimal(player[layer].softcapFunc3Start).pow(decimalOne.sub(player[layer].softcapFunc3)))
 
         if (hasUpgrade("poly", 24)) mult = mult.mul("1e10")
         if (hasChallenge("ar", 21)) mult = mult.mul("1e10")
@@ -1154,15 +1414,19 @@ addLayer("ar", {
         mult = mult.mul(player.poly.squaresEffect1)
         if (player.d.points.gte(4)) mult = mult.mul("1e10")
 
+        if (hasUpgrade("mul", 93)) mult = mult.mul(upgradeEffect("mul", 93))
+
         if (hasMilestone("poly", 2)) mult = mult.pow(1.01)
         if (hasMilestone("div", 2)) mult = mult.pow(1.05)
         if (hasUpgrade("mul", 71)) mult = mult.pow(1.05)
-
+            
+        if (inChallenge("ar", 23)) mult = mult.pow(0.1)
 
         //applying functions
         if (hasUpgrade("ar", 17) && (player.ar.LT.gt(0) || player.ar.LTE.gt(0) || player.ar.GTE.gt(0) || player.ar.GT.gt(0))){
             player.ar.arFunctionGain = mult
             if (getClickableState("sub", 1001) && getClickableState("sub", 43)) player.ar.arFunctionGain = new Decimal(0)
+            if (getClickableState("pf", 112)) player.ar.arFunctionGain = new Decimal(0)
             if (!inChallenge(layer, 21)) player.ar.arFunction = player.ar.arFunction.add(player.ar.arFunctionGain.mul(diff))
         }
 
@@ -1177,8 +1441,9 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
         if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
-        player.ar.functionE1 = mult
+        player.ar.functionE1 = Decimal.min(mult, "1e100000")
 
         if (hasUpgrade("ar", 23) && !inLD && !inChallenge("poly", 11)) mult = player.ar.arFunction.add(1).pow(0.1)
         else mult = new Decimal(1)
@@ -1187,6 +1452,7 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
         if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.functionE2 = mult
             
@@ -1197,6 +1463,7 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
         if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.functionE3 = mult
             
@@ -1207,6 +1474,7 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
         if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.functionE4 = mult
             
@@ -1217,6 +1485,7 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
         if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.functionE5 = mult
             
@@ -1227,6 +1496,7 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
         if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.functionE6 = mult
     
@@ -1237,6 +1507,7 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
         if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.functionE7 = mult
     
@@ -1247,6 +1518,7 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
         if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.functionE8 = mult
     
@@ -1257,6 +1529,7 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.functionE9 = mult
     
@@ -1267,6 +1540,7 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.functionE10 = mult
     
@@ -1277,6 +1551,7 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
         if (player.poly.area.gte(1735105)) mult = mult.pow(player.poly.areaMeta2)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.metaE1 = mult
         
@@ -1285,6 +1560,7 @@ addLayer("ar", {
         if (hasUpgrade("cb", 15)) mult = mult.pow(player.ar.metaE3)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
         if (player.poly.area.gte(1735105)) mult = mult.pow(player.poly.areaMeta2)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.metaE2 = mult
         
@@ -1292,14 +1568,21 @@ addLayer("ar", {
         else mult = new Decimal(1)
         if (hasMilestone("div", 14)) mult = mult.pow(player.ar.metaE4)
         if (player.poly.area.gte(1735105)) mult = mult.pow(player.poly.areaMeta2)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.metaE3 = mult
         
         if (hasMilestone("div", 14) && !inLD) mult = player.ar.arFunction.add(1).log("1e2500").div(25).add(1)
         else mult = new Decimal(1)
         if (player.poly.area.gte(1735105)) mult = mult.pow(player.poly.areaMeta2)
+        if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
         player.ar.metaE4 = mult
+        
+        if (hasAchievement("pf", 12) && !inLD) mult = player.ar.arFunction.add(1).log("1e10000").div(100).add(1)
+        else mult = new Decimal(1)
+
+        player.ar.metaE5 = mult
 
         //effect softcaps
         let softcapFE5 = new Decimal(0.25)
@@ -1307,9 +1590,24 @@ addLayer("ar", {
         
         let softcap2FE5 = new Decimal(0.2)
         let softcapStart2FE5 = new Decimal("1e6")
+        
+        let softcapFE4 = new Decimal(0.25)
+        let softcapStartFE4 = new Decimal("1e10000")
 
         if (player.ar.functionE5.gte(softcapStartFE5)) player.ar.functionE5 = player.ar.functionE5.pow(softcapFE5).mul(new Decimal(softcapStartFE5).pow(decimalOne.sub(softcapFE5))) //softcap
         if (player.ar.functionE5.gte(softcapStart2FE5)) player.ar.functionE5 = player.ar.functionE5.pow(softcap2FE5).mul(new Decimal(softcapStart2FE5).pow(decimalOne.sub(softcap2FE5))) //softcap
+        
+        if (player.ar.functionE4.gte(softcapStartFE4)) player.ar.functionE4 = player.ar.functionE4.pow(softcapFE4).mul(new Decimal(softcapStartFE4).pow(decimalOne.sub(softcapFE4))) //softcap
+
+        let softcapM1 = new Decimal(0.1)
+        let softcapStartM1 = new Decimal(3)
+
+        if (player.ar.metaE1.gte(softcapStartM1)) player.ar.metaE1 = player.ar.metaE1.pow(softcapM1).mul(new Decimal(softcapStartM1).pow(decimalOne.sub(softcapM1))) //softcap
+
+        let softcapM2 = new Decimal(0.1)
+        let softcapStartM2 = new Decimal(2)
+
+        if (player.ar.metaE2.gte(softcapStartM2)) player.ar.metaE2 = player.ar.metaE2.pow(softcapM2).mul(new Decimal(softcapStartM2).pow(decimalOne.sub(softcapM2))) //softcap
 
         //individ inequality effects
         if (hasUpgrade("mul", 32)){
@@ -1354,6 +1652,67 @@ addLayer("ar", {
         
         mult = new Decimal("1e1000")
         player.ar.softcap1Start = mult
+
+        //AC6
+        if (inChallenge("ar", 23) || hasAchievement("pf", 31)){
+            mult = new Decimal(0)
+            if (player.points.gte("1e70000")){
+                mult = player.points.div("1e70000")
+                mult = mult.add(1).log(10)
+                //ac6 point gain boost
+                if (inChallenge("ar", 23)){
+                    if (hasUpgrade("rn", 23)) mult = mult.mul("1e6")
+                }
+
+                if (hasUpgrade("ar", 44)) mult = mult.mul(250)
+                if (hasAchievement("a", 77)) mult = mult.mul(player.poly.trianglesEffect2)
+
+                    //exp
+                if (inChallenge("ar", 23)){
+                    if (hasUpgrade("rn", 26)) mult = mult.pow(1.1)
+                }
+
+                player.ar.ac6Gain = mult
+            }
+            player.ar.ac6 = player.ar.ac6.add(player.ar.ac6Gain.mul(diff))
+        } else player.ar.ac6Gain = new Decimal(0)
+    },
+
+    glowColor() {
+        let layer = "rn"
+        if (tmp.rn.challenges[11].canComplete && inChallenge(layer, 11)) return "red"
+        layer = "ar"
+        for (const id of [11]) {
+            if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
+                return "cyan"
+            }
+        }
+        for (const id of [11, 12, 13, 21, 22, 23]) {
+            if (tmp.ar.challenges[id].canComplete && inChallenge(layer, id)) return "red"
+        }
+        for (id in tmp[layer].upgrades){
+            if (isPlainObject(layers[layer].upgrades[id])){
+                if (canAffordUpgrade(layer, id) && !hasUpgrade(layer, id) && tmp[layer].upgrades[id].unlocked){
+                    return "red"
+                }
+            }
+        }
+
+        return ""
+    },
+    shouldNotify() {
+        let layer = "rn"
+        if (tmp.rn.challenges[11].canComplete && inChallenge(layer, 11)) return true
+        layer = "ar"
+        for (const id of [11]) {
+            if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
+                return true
+            }
+        }
+        for (const id of [11, 12, 13, 21, 22, 23]) {
+            if (tmp.ar.challenges[id].canComplete && inChallenge(layer, id)) return true
+        }
+        return false
     },
 
     branches: [["add", 3], ["sub", 3], ["mul", 3], ["div", 3], ["d", 3], ["poly", 1]],

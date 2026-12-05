@@ -8,6 +8,8 @@ addLayer("f", {
 
         softcap1: new Decimal(0.25),
         softcap1Start: new Decimal("1e1000"),
+        softcap2: new Decimal(0.25),
+        softcap2Start: new Decimal("1e50000"),
     }},
     color: "rgb(255, 204, 0)",
     requires: new Decimal(10), // Can be a function that takes requirement increases into account
@@ -49,6 +51,12 @@ addLayer("f", {
         if (hasMilestone(layer, 13)) mult = mult.mul(10000)
 
         mult = mult.mul(buyableEffect(layer, 11))
+
+        layer = "rn" //ALWAYS INCLUDE THE CONDITIONAL
+        if (inChallenge("ar", 23)){
+            mult = mult.mul(buyableEffect("rn", 11))
+            if (hasUpgrade("rn", 23)) mult = mult.mul(upgradeEffect("rn", 14))
+        }
         
         layer = "ar"
         if (getClickableState("sub", 1001) && getClickableState("sub", 42)) mult = mult.div(player[layer].effectFV1)
@@ -56,12 +64,17 @@ addLayer("f", {
 
         layer = "poly"
         if (hasUpgrade(layer, 115)) mult = mult.mul("1e100")
+
+        layer = "pf"
+        mult = mult.mul(buyableEffect(layer, 23)[1])
+        if (hasUpgrade(layer, 135)) mult = mult.mul(upgradeEffect(layer, 135))
         //exp 
         layer = "f"
         if (hasUpgrade(layer, 43)) mult = mult.pow(1.044)
 
         layer = "d"
         if (player.d.points.gte(1)) mult = mult.pow(1.05)
+        if (player.d.points.gte(5)) mult = mult.pow(1.025)
 
         layer = "poly"
         mult = mult.pow(player.poly.hexagonsEffect1)
@@ -76,6 +89,11 @@ addLayer("f", {
         layer = "ar"
         if (inChallenge(layer, 11)) mult = mult.pow(0.5)
         if (inChallenge(layer, 21)) mult = mult.div(player.add.additionTypeLimit.pow(30).add(1))
+            
+        if (inChallenge(layer, 23)) mult = mult.pow(0.1)
+            
+        layer = "rn"
+        if (inChallenge(layer, 11)) mult = mult.pow(0.25)
         //softcaps
         //final
         return mult
@@ -90,6 +108,8 @@ addLayer("f", {
         if (hasUpgrade("poly", 24)) mult = mult.mul("1e10")
 
         if (hasMilestone("poly", 2)) mult = mult.pow(1.01)
+            
+        if (mult.gte(player[layer].softcap2Start)) mult = mult.pow(player[layer].softcap2).mul(new Decimal(player[layer].softcap2Start).pow(decimalOne.sub(player[layer].softcap2)))
 
 		return mult.floor().max(0);
     },
@@ -115,6 +135,14 @@ addLayer("f", {
         // Stage 2, track which specific subfeatures you want to keep, e.g. Upgrade 11, Challenge 32, Buyable 12
         let keptUpgrades = []
         if (hasMilestone("p", 10)) keptUpgrades.push(32)
+
+        if (hasMilestone("poly", 18)){
+            for (const id of [51, 52, 53, 54, 55, 56, 57]) {
+                if (hasUpgrade("f", id)) {
+                    keptUpgrades.push(id)
+                }
+            }
+        }
 
         let keptBuyables = []
 
@@ -334,6 +362,16 @@ addLayer("f", {
             title: "Upgrade Multiplier",
             effect() {
                 let base = new Decimal(player.f.upgrades.length)
+
+                if (hasUpgrade("f", 56)){
+                    base = base.add(player.cb.upgrades.length)
+                    base = base.add(player.sub.upgrades.length)
+                    base = base.add(player.mul.upgrades.length)
+                    base = base.add(player.div.upgrades.length)
+                    base = base.add(player.ar.upgrades.length)
+                    base = base.add(player.poly.upgrades.length)
+                    base = base.add(player.pf.upgrades.length)
+                }
                 
                 base = base.pow(0.75)
 
@@ -407,6 +445,49 @@ addLayer("f", {
             cost: new Decimal("e1e4"),
             unlocked() {return hasMilestone("ar", 14)},
         },
+        
+        51: {
+            title: "Return to the Basics",
+            description: "x3 Planetary Fragments and x6 Diamond.",
+            cost: new Decimal("e5.2e4"),
+            unlocked() {return hasMilestone("poly", 18)},
+        },
+        52: {
+            title: "Let's get another buyable!",
+            description: "Unlock a Number Core buyable.",
+            cost: new Decimal("e5.4e4"),
+            unlocked() {return hasMilestone("poly", 18)},
+        },
+        53: {
+            title: "Fundamental Exponential",
+            description: "Cube the first Core Booster effect and x5 Stone-Emerald.",
+            cost: new Decimal("e5.8e4"),
+            unlocked() {return hasMilestone("poly", 18)},
+        },
+        54: {
+            title: "Bonus Sacrifice",
+            description: "Add +0.005 to the Funda/Nums/OP boost from Constructor Sacrifice.",
+            cost: new Decimal("e6.2e4"),
+            unlocked() {return hasMilestone("poly", 18)},
+        },
+        55: {
+            title: "Fundamental Automation",
+            description: "Automate the 11th row of TMT.",
+            cost: new Decimal("e6.8e4"),
+            unlocked() {return hasMilestone("poly", 18)},
+        },
+        56: {
+            title: "All-Inclusive",
+            description: "\"Upgrade Multiplier\" now uses all upgrades up to Planetary, and it boosts power of Jupiter Generators.",
+            cost: new Decimal("e7.5e4"),
+            unlocked() {return hasMilestone("poly", 18)},
+        },
+        57: {
+            title: "The Phigros Crossover",
+            description: "Unlock Ametrine.",
+            cost: new Decimal("e1e5"),
+            unlocked() {return hasMilestone("poly", 18)},
+        },
     },
 
     buyables: {
@@ -457,10 +538,11 @@ addLayer("f", {
         return ""
     },
 
-    branches: [["p", 1]],
+    branches: [["p", 1], ["rn", 1]],
     tooltip() {
         let text = format(player.f.points) + " Fundamentality (+" + format(getResetGain("f")) + " Fundamentality on reset)"
-        if (player.f.points.gte(player.f.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.f.softcap1Start)} - ^${format(player.f.softcap1)}]`
+        if (player.f.points.gte(player.f.softcap2Start)) text += `<br>[SECOND SOFTCAP - ${format(player.f.softcap2Start)} - ^${format(player.f.softcap2)}]`
+        else if (player.f.points.gte(player.f.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.f.softcap1Start)} - ^${format(player.f.softcap1)}]`
         return text
     },
 })

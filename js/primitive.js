@@ -9,9 +9,14 @@ addLayer("p", {
 
         softcap1: new Decimal(0.25),
         softcap1Start: new Decimal("1e1000"), //defaults for normal layers
+        softcap1: new Decimal(0.25),
+        softcap1Start: new Decimal("e1e5"), //defaults for normal layers
     }},
     color: "rgb(0,204,255)",
-    requires: new Decimal("1e10"), // Can be a function that takes requirement increases into account
+    requires() {
+        if (inChallenge("ar", 23)) return new Decimal.tetrate(10, "1e308")
+        return new Decimal("1e10")
+    }, // Can be a function that takes requirement increases into account
     resource: "Numbers", // Name of prestige currency
     baseResource: "Fundamentality", // Name of resource prestige is based on
     baseAmount() {return player.f.points}, // Get the current amount of baseResource
@@ -59,12 +64,16 @@ addLayer("p", {
         //exp 
         layer = "d"
         if (player.d.points.gte(1)) mult = mult.pow(1.05)
+        if (player.d.points.gte(5)) mult = mult.pow(1.025)
     
         layer = "poly"
         if (hasUpgrade(layer, 23)) mult = mult.pow(1.1)
         if (hasMilestone(layer, 2)) mult = mult.pow(1.01)
         mult = mult.pow(player.poly.hexagonsEffect1)
         mult = mult.pow(tmp.poly.challenges[11].rewardEffect[1])
+
+        layer = "pf"
+        if (hasUpgrade(layer, 14)) mult = mult.pow(upgradeEffect(layer, 14))
         //other hypers
         //time dilations/chals
         layer = "sub"
@@ -103,6 +112,7 @@ addLayer("p", {
         {key: "p", description: "P: Reset for Numbers", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
     layerShown(){
+        if (inChallenge("ar", 23)) return false
         if (hasUpgrade("f", 27)) player.p.unlocked = true
         return player.p.unlocked
     },
@@ -249,6 +259,12 @@ addLayer("p", {
             done() { return player.p.total.gte("1e190") },
             unlocked() { return hasMilestone(this.layer, this.id - 1)},
         },
+        15: {
+            requirementDescription: "15: 1e20,500 total Numbers",
+            effectDescription: "WAIT WHAT??? Delay the softcaps of Numbers and Number Cores by x1e250.",
+            done() { return player.p.total.gte("1e20500") },
+            unlocked() { return hasMilestone(this.layer, this.id - 1)},
+        },
     },
 
     buyables: {
@@ -324,6 +340,10 @@ addLayer("p", {
                 let softcap2 = new Decimal(0.4)
                 let softcapStart2 = new Decimal("1e250")
                 if (effect.gte(softcapStart2)) effect = effect.pow(softcap2).mul(new Decimal(softcapStart2).pow(decimalOne.sub(softcap2))) //softcap2
+
+                let softcap3 = new Decimal(0.3)
+                let softcapStart3 = new Decimal("1e5000")
+                if (effect.gte(softcapStart3)) effect = effect.pow(softcap3).mul(new Decimal(softcapStart3).pow(decimalOne.sub(softcap3))) //softcap2
 
                 return effect
             },
@@ -429,6 +449,10 @@ addLayer("p", {
                 let softcapStart2 = new Decimal("1e400")
                 if (effect.gte(softcapStart2)) effect = effect.pow(softcap2).mul(new Decimal(softcapStart2).pow(decimalOne.sub(softcap2))) //softcap2
 
+                let softcap3 = new Decimal(0.3)
+                let softcapStart3 = new Decimal("1e7500")
+                if (effect.gte(softcapStart3)) effect = effect.pow(softcap3).mul(new Decimal(softcapStart3).pow(decimalOne.sub(softcap3))) //softcap2
+
                 return effect
             },
             unlocked() {return true},
@@ -533,6 +557,10 @@ addLayer("p", {
                 let softcapStart2 = new Decimal("1e100")
                 if (effect.gte(softcapStart2)) effect = effect.pow(softcap2).mul(new Decimal(softcapStart2).pow(decimalOne.sub(softcap2))) //softcap2
 
+                let softcap3 = new Decimal(0.3)
+                let softcapStart3 = new Decimal("1e5000")
+                if (effect.gte(softcapStart3)) effect = effect.pow(softcap3).mul(new Decimal(softcapStart3).pow(decimalOne.sub(softcap3))) //softcap2
+
                 return effect
             },
             unlocked() {return true},
@@ -606,6 +634,11 @@ addLayer("p", {
         
         mult = new Decimal("1e1000")
         player.p.softcap1Start = mult
+
+        //softcap
+        mult = new Decimal("1e1000")
+        if (hasMilestone("p", 15)) mult = mult.mul("1e250")
+        player.p.softcap1Start = mult
     },
 
     glowColor() {
@@ -631,7 +664,8 @@ addLayer("p", {
     branches: [["ar", 1], ["nc", 3]],
     tooltip() {
         let text = format(player.p.points) + " Numbers (+" + format(getResetGain("p")) + " Numbers on reset)"
-        if (player.p.points.gte(player.p.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.p.softcap1Start)} - ^${format(player.p.softcap1)}]`
+        if (player.p.points.gte(player.p.softcap2Start)) text += `<br>[SECOND SOFTCAP - ${format(player.p.softcap2Start)} - ^${format(player.p.softcap2)}]`
+        else if (player.p.points.gte(player.p.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.p.softcap1Start)} - ^${format(player.p.softcap1)}]`
         return text
     },
 })

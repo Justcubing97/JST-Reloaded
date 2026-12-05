@@ -2,7 +2,7 @@ let modInfo = {
 	name: "JST: Reloaded",
 	author: "Justcubing97",
 	pointsName: "Points",
-	modFiles: ["achievements.js", "logarithmicscale.js", "conway.js", "story.js", "fundamental.js", "primitive.js", "arithmetic.js", "addition.js", "subtraction.js", "multiplication.js", "division.js", "dimension.js", "polygon.js", "numbercore.js", "corebooster.js", "planetary.js", "tree.js"],
+	modFiles: ["achievements.js", "logarithmicscale.js", "conway.js", "story.js", "fundamental.js", "primitive.js", "arithmetic.js", "addition.js", "subtraction.js", "multiplication.js", "division.js", "dimension.js", "polygon.js", "numbercore.js", "corebooster.js", "planetary.js", "pbooster.js", "romannumeral.js", "tree.js"],
 
 	discordName: "",
 	discordLink: "",
@@ -17,6 +17,11 @@ let VERSION = {
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h2>v2.2</h2><br>
+		- Added ?? <br>
+        - Adjusted cost scaling for Quality Upgrade Grid Upgrades <br>
+        - Core Booster effects, Length/Width/Area, and Dimensions no longer affect Tier 0 Points when they're not unlocked <br>
+		- Changed Expedition layout <br><br>
 	<h2>v2.1</h2><br>
 		- Added Expedition <br>
 		- Added Chapter 1 of lore <br>
@@ -83,6 +88,8 @@ var doNotCallTheseFunctionsEveryTick = ["blowUpEverything",
     "findConstructorShapesMult_POLY",
     "giveResourcesFromExpedition_PFR",
     "findMultsForResourcesExpedition_PFR",
+    "findTentativeTime_PFR",
+    "testingChances_PBT",
 ]
 
 function getStartPoints(){
@@ -148,7 +155,6 @@ function getPointGen() {
     if (hasUpgrade(layer, 45)) mult = mult.mul("1e750")
     if (hasUpgrade(layer, 46)) mult = mult.mul("1e1000")
     if (hasUpgrade(layer, 47)) mult = mult.mul("1e1500")
-
     layer = "p"
     if (hasMilestone(layer, 2)) mult = mult.mul(10)
     if (hasMilestone(layer, 7)) mult = mult.mul(250)
@@ -157,6 +163,11 @@ function getPointGen() {
     mult = mult.mul(buyableEffect(layer, 12))
     if (hasAchievement("a", 17)) mult = mult.mul(buyableEffect(layer, 13))
     if (hasAchievement("a", 26)) mult = mult.mul(buyableEffect(layer, 11).pow(0.1))
+
+    layer = "rn" //ALWAYS INCLUDE THE CONDITIONAL
+    if (inChallenge("ar", 23)){
+        mult = mult.mul(buyableEffect("rn", 11))
+    }
 
     layer = "ar"
     if (hasUpgrade(layer, 11)) mult = mult.mul(upgradeEffect(layer, 11))
@@ -192,6 +203,9 @@ function getPointGen() {
     layer = "pf"
     if (hasUpgrade(layer, 11)) mult = mult.mul("1e1000")
     mult = mult.mul(buyableEffect("pf", 11)[1])
+
+    if (getClickableState(layer, 111)) mult = mult.div(player.pf.planetPowerEffect)
+    else mult = mult.mul(player.pf.planetPowerEffect)
     //exp
     layer = "p"
     if (hasMilestone(layer, 6)) mult = mult.pow(1.11)
@@ -227,11 +241,24 @@ function getPointGen() {
     if (inChallenge(layer, 12)) mult = mult.pow(0.5)
     if (inChallenge(layer, 21)) mult = mult.div(player.add.additionTypeLimit.pow(10).add(1))
     if (inChallenge(layer, 22)) mult = mult.pow(0.01)
+        
+    if (inChallenge(layer, 23)) mult = mult.pow(0.1)
+            
+    layer = "rn"
+    if (inChallenge(layer, 11)) mult = mult.pow(0.25)
     //=====
     //softcap stuff
     //fixing softcaps
     if (mult.gte(player.softcap1Start)) mult = mult.pow(player.softcap1).mul(new Decimal(player.softcap1Start).pow(decimalOne.sub(player.softcap1)))
+        
+    if (hasUpgrade("mul", 112)) mult = mult.mul(upgradeEffect("mul", 92).pow(2))
+
+    if (inChallenge("ar", 23)){
+        if (hasUpgrade("rn", 14)) mult = mult.mul(upgradeEffect("rn", 14))
+    }
+
     if (mult.gte(player.softcap2Start)) mult = mult.pow(player.softcap2).mul(new Decimal(player.softcap2Start).pow(decimalOne.sub(player.softcap2)))
+
     if (mult.gte(player.softcap3Start)) mult = mult.pow(player.softcap3).mul(new Decimal(player.softcap3Start).pow(decimalOne.sub(player.softcap3)))
 
 	return mult

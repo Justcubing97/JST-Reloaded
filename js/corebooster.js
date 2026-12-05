@@ -9,9 +9,15 @@ addLayer("cb", {
         e1: new Decimal(1),
         e2: new Decimal(1),
         e3: new Decimal(1),
+        e4: new Decimal(1),
+        e5: new Decimal(1),
     }},
     color: "rgb(153,255,0)",
-    requires: new Decimal("1e520"), // Can be a function that takes requirement increases into account
+    requires() {
+        if (inChallenge("ar", 23)) return new Decimal.tetrate(10, "1e308")
+        if (getClickableState("pf", 113)) return new Decimal.tetrate(10, "1e308")
+        return new Decimal("1e520")
+    }, // Can be a function that takes requirement increases into account
     resource: "Core Boosters", // Name of prestige currency
     baseResource: "Number Cores", // Name of resource prestige is based on
     baseAmount() {return player.nc.points}, // Get the current amount of baseResource
@@ -21,6 +27,8 @@ addLayer("cb", {
 
         if (hasUpgrade("cb", 14)) exp = exp.sub(1) //gives 4
         if (hasUpgrade("ar", 35)) exp = exp.sub(0.5) //gives 3.5
+        if (hasAchievement("pf", 13)) exp = exp.sub(0.1) //gives 3.4
+        if (player.d.points.gte(5)) exp = exp.sub(0.2) //gives 3.2
 
         return exp
     }, // Prestige currency exponent
@@ -39,6 +47,13 @@ addLayer("cb", {
 
         layer = "d"
         if (player.d.points.gte(4)) mult = mult.div("1e200")
+
+        layer = "pf"
+        if (hasMilestone(layer, 3)) mult = mult.div(milestoneEffect(layer, 3))
+        if (hasMilestone(layer, 5)) mult = mult.div("1e1000")
+
+        layer = "cb"
+        if (hasUpgrade(layer, 22)) mult = mult.div(upgradeEffect(layer, 22))
         //exp 
         //other hypers
         //time dilations/chals
@@ -50,6 +65,7 @@ addLayer("cb", {
         {key: "c", description: "C: Reset for Core Boosters", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
     layerShown(){
+        if (inChallenge("ar", 23)) return false
         if (hasUpgrade("sub", 27)) player.cb.unlocked = true
         return player.cb.unlocked
     },
@@ -91,13 +107,15 @@ addLayer("cb", {
                 ["display-text", `Resetting for Core Boosters will cause a Polygon reset!`],
                 "blank",
                 ["display-text", `Core Booster effects:`],
-                ["display-text", function(){if (hasUpgrade("cb", 11)) return `Core Boosters are multiplying Shapes and Division by x${format(player.cb.e1)}`}],
+                ["display-text", function(){if (hasUpgrade("cb", 11)) return `Core Boosters multiply Shapes and Division by x${format(player.cb.e1)}`}],
                 ["display-text", function(){
                     let extra = ""
                     if (hasUpgrade("cb", 14)) extra = " and Straightedge"
                     if (hasUpgrade("cb", 13)) return `Core Boosters add to the Compass${extra} level by +${format(player.cb.e2)}`
                 }],
-                ["display-text", function(){if (hasUpgrade("cb", 15)) return `Core Boosters are multiplying Edges and CS by x${format(player.cb.e3)}`}],
+                ["display-text", function(){if (hasUpgrade("cb", 15)) return `Core Boosters multiply Edges and CS by x${format(player.cb.e3)}`}],
+                ["display-text", function(){if (hasAchievement("pf", 13)) return `Core Boosters multiply Stone-Emerald gain by x${format(player.cb.e4)}`}],
+                ["display-text", function(){if (hasMilestone("pb", 3)) return `Core Boosters add to the base of \"Multi Boost\" and \"Inversion\" by +${format(player.cb.e5)}`}],
                 "blank",
                 "h-line",
                 "blank",
@@ -142,6 +160,33 @@ addLayer("cb", {
             description: "^1.15 Hexagons. x100 Pentagons as well.",
             cost: new Decimal("15"),
         },
+        
+        21: {
+            title: "Effect Affection I",
+            description: "Improve the first three Core Booster effects.",
+            cost: new Decimal("18"),
+        },
+        22: {
+            title: "Nothing is Useless!",
+            effect() {
+                let base = player.sub.negativity.add(1)
+                
+                base = base.pow(5)
+
+                return base
+            },
+            effectDisplay() {
+                let text = "÷" + format(upgradeEffect(this.layer, this.id)) + " to cost"
+                return text
+            },
+            description: "Negativity divides the Core Booster cost.",
+            cost: new Decimal("20"),
+        },
+        23: {
+            title: "Effect Affection II",
+            description: "Improve the 2nd and 4th Core Booster effects.",
+            cost: new Decimal("23"),
+        },
     },
 
     update(diff){
@@ -152,24 +197,62 @@ addLayer("cb", {
 
         mult = mult.pow(new Decimal(1).div(3))
         if (hasUpgrade("ar", 35)) mult = mult.pow(5)
+        if (hasUpgrade("cb", 21)) mult = mult.pow(2)
+        if (hasUpgrade("f", 53)) mult = mult.pow(3)
+        if (hasMilestone("pf", 11)) mult = mult.pow(5)
 
+        if (!hasUpgrade("cb", 11)) mult = new Decimal(1)
         player.cb.e1 = mult
         //e2
         mult = player.cb.points.add(1)
 
         mult = mult.log(4).div(4)
         if (hasUpgrade("cb", 14)) mult = mult.mul(3)
+        if (hasUpgrade("cb", 21)) mult = mult.mul(5)
+        if (hasUpgrade("cb", 23)) mult = mult.mul(2)
 
+        if (!hasUpgrade("cb", 13)) mult = new Decimal(1)
         player.cb.e2 = mult
         //e3
         mult = player.cb.points.add(1)
 
         mult = mult.pow(2.5).mul(mult.log(2).add(1))
+        if (hasUpgrade("cb", 21)) mult = mult.pow(1.5)
 
+        if (!hasUpgrade("cb", 15)) mult = new Decimal(1)
         player.cb.e3 = mult
+        //e4
+        mult = player.cb.points.add(1)
+
+        mult = mult.pow(0.25).mul(5)
+        if (hasUpgrade("cb", 23)) mult = mult.pow(2)
+
+        if (!hasAchievement("pf", 13)) mult = new Decimal(1)
+        player.cb.e4 = mult
+        //e5
+        mult = player.cb.points.add(1)
+
+        mult = mult.pow(0.05)
+
+        if (!hasMilestone("pb", 3)) mult = new Decimal(0)
+        player.cb.e5 = mult
+
+        //automation
+        let automationBoolean = false
+
+        if (hasUpgrade("pf", 133)) automationBoolean = true
+
+        if (automationBoolean){
+            let list = [11, 12, 13, 14, 15, 16, 17]
+            if (hasMilestone("pf", 11)) list.push(21, 22, 23)
+            for (const id of list){
+                if (!hasUpgrade("cb", id) && canAffordUpgrade("cb", id) && tmp.cb.upgrades[id].unlocked) buyUpgrade("cb", id)
+            }
+        }
     },
 
     tooltip() {
+        if (getClickableState("pf", 113)) return "No Core Boosters - prepared PC3"
         if (!canReset("cb")) return format(player.cb.points) + " Core Boosters (next at " + format(getNextAt("cb")) + " Number Cores)"
         return format(player.cb.points) + " Core Boosters (+" + format(getResetGain("cb")) + " Core Boosters)"
     },

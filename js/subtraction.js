@@ -51,6 +51,9 @@ addLayer("sub", {
         layer = "poly"
         if (hasUpgrade(layer, 15)) mult = mult.mul(5000)
         //exp 
+        layer = "d"
+        if (player.d.points.gte(5)) mult = mult.pow(1.025)
+
         layer = "poly"
         if (player.poly.area.gte(2544)) mult = mult.pow(player.poly.areaEffect4)
         mult = mult.pow(player.poly.pentagonsEffect1)
@@ -129,15 +132,24 @@ addLayer("sub", {
         if (resettingLayer == "pf"){
             keep = []
             keptUpgrades = []
-            keptNeg = new Decimal(0)
+
+            if (hasUpgrade("pf", 141)) {
+                keptNeg = Decimal.max(new Decimal("1e30"), keptNeg)
+            } else keptNeg = new Decimal(0)
+
             keptNegGain = new Decimal(0)
             keptCurGain = new Decimal(0)
         }
 
+        if (hasUpgrade("pf", 141)) keptNeg = Decimal.max(new Decimal("1e30"), keptNeg)
+
+        if (hasUpgrade("pf", 141)) keptUpgrades = [11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 24, 25, 26, 27]
+
         // Stage 4, do the actual data reset
         layerDataReset(this.layer, keep);
 
-        // Stage 5, add back in the specific subfeatures you saved earlier
+        // Stage 5, add back in the specific subfeatures you saved earlier\
+
         player.sub.initiated = isInit
 
         setClickableState("sub", 11, keptRestricts[0])
@@ -332,7 +344,7 @@ addLayer("sub", {
             currencyDisplayName: "Negativity",
             currencyInternalName: "negativity",
             currencyLayer: "sub",
-            unlocked() {return hasMilestone("div", 3)},
+            unlocked() {return hasMilestone("div", 3) || hasUpgrade("pf", 141)},
         },
         22: {
             title: "Anti-Anti-Negativity",
@@ -341,7 +353,7 @@ addLayer("sub", {
             currencyDisplayName: "Negativity",
             currencyInternalName: "negativity",
             currencyLayer: "sub",
-            unlocked() {return hasMilestone("div", 3)},
+            unlocked() {return hasMilestone("div", 3) || hasUpgrade("pf", 141)},
         },
         23: {
             title: "Core Promotion",
@@ -350,7 +362,7 @@ addLayer("sub", {
             currencyDisplayName: "Negativity",
             currencyInternalName: "negativity",
             currencyLayer: "sub",
-            unlocked() {return hasMilestone("div", 3)},
+            unlocked() {return hasMilestone("div", 3) || hasUpgrade("pf", 141)},
         },
         24: {
             title: "n<sup>n-1</sup> = n",
@@ -359,7 +371,7 @@ addLayer("sub", {
             currencyDisplayName: "Negativity",
             currencyInternalName: "negativity",
             currencyLayer: "sub",
-            unlocked() {return hasMilestone("div", 3)},
+            unlocked() {return hasMilestone("div", 3) || hasUpgrade("pf", 141)},
         },
         25: {
             title: "(n - 1)! = n",
@@ -368,7 +380,7 @@ addLayer("sub", {
             currencyDisplayName: "Negativity",
             currencyInternalName: "negativity",
             currencyLayer: "sub",
-            unlocked() {return hasMilestone("div", 3)},
+            unlocked() {return hasMilestone("div", 3) || hasUpgrade("pf", 141)},
         },
         26: {
             title: "Save Your Fingers (And Negativity)",
@@ -377,7 +389,7 @@ addLayer("sub", {
             currencyDisplayName: "Negativity",
             currencyInternalName: "negativity",
             currencyLayer: "sub",
-            unlocked() {return hasMilestone("div", 3)},
+            unlocked() {return hasMilestone("div", 3) || hasUpgrade("pf", 141)},
         },
         27: {
             title: "Where Are The Boosters At?",
@@ -386,7 +398,7 @@ addLayer("sub", {
             currencyDisplayName: "Negativity",
             currencyInternalName: "negativity",
             currencyLayer: "sub",
-            unlocked() {return hasMilestone("div", 3)},
+            unlocked() {return hasMilestone("div", 3) || hasUpgrade("pf", 141)},
         },
     },
 
@@ -414,7 +426,7 @@ addLayer("sub", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (hasMilestone("poly", 1)){
+                if (hasMilestone("poly", 1) || player.d.points.gte(5)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -426,6 +438,7 @@ addLayer("sub", {
             effectBase() {
                 let base = new Decimal(1.25)
                 if (hasUpgrade("cb", 12)) base = base.add(0.75)
+                if (hasMilestone("pb", 3)) base = base.add(player.cb.e5)
                 return base
             },
             effect(x) {
@@ -937,6 +950,7 @@ addLayer("sub", {
         let automationBoolean = false
 
         if (hasMilestone("poly", 1)) automationBoolean = true
+        if (player.d.points.gte(5)) automationBoolean = true
 
         if (automationBoolean){
             let layer = "sub"

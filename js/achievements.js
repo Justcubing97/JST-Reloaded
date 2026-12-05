@@ -278,6 +278,94 @@ addLayer("a", {
                 "border-color": "cyan"
             }},
         },
+        62: {
+            name: "Inconsistent Conversion",
+            done() {return hasUpgrade("pf", 15)},
+            unlocked() {return true},
+            tooltip() {return "Unlock Addition Acceleration."},
+        },
+        63: {
+            name: "This IS Antimatter Dimensions!",
+            done() {return hasMilestone("pf", 1)},
+            unlocked() {return true},
+            tooltip() {return "Unlock Planetary Generators."},
+        },
+        64: {
+            name: "Planet Fitness",
+            done() {return player.pf.points.gte("1e6")},
+            unlocked() {return true},
+            tooltip() {return "Have 1,000,000 Planetary Fragments."},
+        },
+        65: {
+            name: "Unnecessary Steps",
+            done() {return player.points.gte("1e10000") && player.poly.points.eq(0)},
+            unlocked() {return true},
+            tooltip() {return "Have 1e10,000 Points without Shapes. EFFECT: ^1.01 CS and Shapes."},
+            style() {return {
+                "border-color": "red"
+            }},
+        },
+        66: {
+            name: "Terrestrial Planet Power",
+            done() {return player.pf.marsGen},
+            unlocked() {return true},
+            tooltip() {return "Have a Mars Generator."},
+        },
+        67: {
+            name: "Infinite Irrational Symmetries",
+            done() {return player.poly.pentagons.gte("1.79e308")},
+            unlocked() {return true},
+            tooltip() {return "Have 1.79e308 Pentagons. More sacrifice!"},
+        },
+
+        71: {
+            name: "Challenging Resource Manipulation",
+            done() {return player.pf.achievements.length >= 4},
+            unlocked() {return true},
+            tooltip() {return "Complete 4 Planetary Challenges."},
+        },
+        72: {
+            name: "Temporal Manipulation - 3:2 Dimensional Ratio",
+            done() {return player.d.points.gte(5)},
+            unlocked() {return true},
+            tooltip() {return "Ascend to the 5th Dimension."},
+        },
+        73: {
+            name: "AW DANG IT",
+            done() {return player.pb.points.gte(1)},
+            unlocked() {return true},
+            tooltip() {return "Have 1 Planetary Booster. Have fun!"},
+            style() {return {
+                "border-color": "blue"
+            }},
+        },
+        74: {
+            name: "Antimatter Planets",
+            done() {return player.pf.planetPower.gte("1e100")},
+            unlocked() {return true},
+            tooltip() {return "Have 1e100 Planet Power."},
+        },
+        75: {
+            name: "I'm sorry, but WHAT IS THIS?",
+            done() {return hasMilestone("pb", 5)},
+            unlocked() {return true},
+            tooltip() {return "Unlock Arithmetic Challenge 6. Welcome to grinding universe."},
+        },
+        76: {
+            name: "Numbers in the Quin-decillions",
+            done() {return player.rn.challenges[11] >= 15},
+            unlocked() {return true},
+            tooltip() {return "Reach Vinculum Tier 15."},
+        },
+        77: {
+            name: "A Complete Catalogue",
+            done() {return hasUpgrade("f", 57)},
+            unlocked() {return true},
+            tooltip() {return "Have 8 types of Planetary resources. EFFECT: Unlock an effect of Triangles."},
+            style() {return {
+                "border-color": "red"
+            }},
+        },
     },
 
     update(diff){
@@ -291,13 +379,13 @@ addLayer("a", {
         mult = new Decimal(0.2)
         player.softcap2 = mult
         
-        mult = new Decimal("1e250000")
+        mult = new Decimal("e1e6")
         player.softcap2Start = mult
         
         mult = new Decimal(0.15)
-        player.softcap2 = mult
+        player.softcap3 = mult
         
         mult = new Decimal("e1e7")
-        player.softcap2Start = mult
+        player.softcap3Start = mult
     },
 })
