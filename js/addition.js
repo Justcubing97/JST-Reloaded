@@ -636,6 +636,8 @@ addLayer("add", {
         if (hasUpgrade("pf", 22)) mult = mult.mul("1e15")
         if (hasUpgrade("pf", 106)) mult = mult.mul(upgradeEffect("pf", 106))
         if (hasUpgrade("ar", 44)) mult = mult.mul(player.ar.ac6)
+        if (hasAchievement("a", 81)) mult = mult.mul(player.sub.negativity.pow(0.25))
+        if (hasUpgrade("ar", 47)) mult = mult.mul("1e100")
             
         if (player.poly.area.gte(6413318)) mult = mult.pow(player.poly.areaMeta3)
         

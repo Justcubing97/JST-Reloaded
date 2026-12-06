@@ -759,7 +759,7 @@ addLayer("ar", {
             unlocked() {return hasMilestone("pf", 9)},
         },
         42: {
-            title: "Measurments in Light",
+            title: "Measurements in Light",
             description: "The Straightedge effect divides the cost of \"Polygon Proliferation\" and delay its softcap.",
             cost: new Decimal("1e5250"),
             unlocked() {return hasMilestone("pf", 9)},
@@ -774,6 +774,24 @@ addLayer("ar", {
             title: "Arithmetic Progression",
             description: "x250 AC6 Point gain, and it boosts Addition Acceleration.",
             cost: new Decimal("1e7650"),
+            unlocked() {return hasMilestone("pf", 9)},
+        },
+        45: {
+            title: "Roman Progression",
+            description: "You can autocomplete Vinculum Tiers with your current Fundamentality.",
+            cost: new Decimal("1e8100"),
+            unlocked() {return hasMilestone("pf", 9)},
+        },
+        46: {
+            title: "Have you figured it out?",
+            description: "You can buy these in AC6! Also, weaken the second scaling of Vinculum Tier.",
+            cost: new Decimal("1e10750"),
+            unlocked() {return hasMilestone("pf", 9)},
+        },
+        47: {
+            title: "ADDITIONal Boost",
+            description: "Accelerate Addition by x1e100.",
+            cost: new Decimal("1e14000"),
             unlocked() {return hasMilestone("pf", 9)},
         },
         
@@ -812,6 +830,39 @@ addLayer("ar", {
             currencyInternalName: "ac6",
             currencyLayer: "ar",
             unlocked() {return player.ar.buyables[11].gte(12)},
+        },
+        105: {
+            title: "Fuel Generation",
+            effect() {
+                let base = player.ar.ac6
+                
+                base = base.pow(0.5)
+
+                let softcap = new Decimal(0.25)
+                let softcapStart = new Decimal("1e100")
+
+                if (base.gte(softcapStart)) base = base.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to PP"
+                return text
+            },
+            description: "AC6 Points boost Planet Power.",
+            cost: new Decimal("1e24"),
+            currencyDisplayName: "AC6 Points",
+            currencyInternalName: "ac6",
+            currencyLayer: "ar",
+            unlocked() {return player.ar.buyables[11].gte(15)},
+        },
+        106: {
+            title: "Amidst the Threshold",
+            description: "The first Function effect is now strongly softcapped.",
+            cost: new Decimal("1e30"),
+            currencyDisplayName: "AC6 Points",
+            currencyInternalName: "ac6",
+            currencyLayer: "ar",
+            unlocked() {return player.ar.buyables[11].gte(18)},
         },
     },
 
@@ -1240,6 +1291,7 @@ addLayer("ar", {
             },
             effectBase() {
                 let base = new Decimal(3)
+                if (hasMilestone("rn", 8)) base = new Decimal(5)
                 return base
             },
             effect(x) {
@@ -1443,7 +1495,14 @@ addLayer("ar", {
         if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
         if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
 
-        player.ar.functionE1 = Decimal.min(mult, "1e100000")
+        if (hasUpgrade("ar", 106)){
+            let softcap = new Decimal(0.1)
+            let softcapStart = new Decimal("1e100000")
+
+            if (mult.gte(softcapStart)) mult = mult.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+            player.ar.functionE1 = mult
+        }
+        else player.ar.functionE1 = Decimal.min(mult, "1e100000")
 
         if (hasUpgrade("ar", 23) && !inLD && !inChallenge("poly", 11)) mult = player.ar.arFunction.add(1).pow(0.1)
         else mult = new Decimal(1)
@@ -1666,10 +1725,12 @@ addLayer("ar", {
 
                 if (hasUpgrade("ar", 44)) mult = mult.mul(250)
                 if (hasAchievement("a", 77)) mult = mult.mul(player.poly.trianglesEffect2)
+                if (hasUpgrade("pf", 147)) mult = mult.mul(upgradeEffect("pf", 147))
 
-                    //exp
+                //exp
                 if (inChallenge("ar", 23)){
                     if (hasUpgrade("rn", 26)) mult = mult.pow(1.1)
+                    mult = mult.pow(player.rn.nullaExponent)
                 }
 
                 player.ar.ac6Gain = mult
@@ -1680,7 +1741,6 @@ addLayer("ar", {
 
     glowColor() {
         let layer = "rn"
-        if (tmp.rn.challenges[11].canComplete && inChallenge(layer, 11)) return "red"
         layer = "ar"
         for (const id of [11]) {
             if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
@@ -1702,7 +1762,6 @@ addLayer("ar", {
     },
     shouldNotify() {
         let layer = "rn"
-        if (tmp.rn.challenges[11].canComplete && inChallenge(layer, 11)) return true
         layer = "ar"
         for (const id of [11]) {
             if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {

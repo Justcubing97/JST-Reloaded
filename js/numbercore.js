@@ -58,6 +58,7 @@ addLayer("nc", {
 
         layer = "pf"
         mult = mult.mul(buyableEffect(layer, 21)[1])
+        if (hasAchievement("pf", 21)) mult = mult.mul("1e200")
         //exp
         layer = "d"
         if (player.d.points.gte(5)) mult = mult.pow(1.025)
@@ -177,6 +178,7 @@ addLayer("nc", {
             },
             effect(x) {
                 if (getClickableState("div", 1001)) return new Decimal(1)
+                if (getClickableState("pf", 121)) return new Decimal(1)
                 if (inChallenge("poly", 11)) return new Decimal(1)
                 let amt = x
                 let base = tmp[this.layer].buyables[this.id].effectBase
@@ -266,6 +268,7 @@ addLayer("nc", {
                 return base
             },
             effect(x) {
+                if (getClickableState("pf", 121)) return new Decimal(1)
                 if (getClickableState("div", 1001)) return new Decimal(1)
                 if (inChallenge("poly", 11)) return new Decimal(1)
                 let amt = x
@@ -360,6 +363,7 @@ addLayer("nc", {
                 return base
             },
             effect(x) {
+                if (getClickableState("pf", 121)) return new Decimal(1)
                 if (getClickableState("div", 1001)) return new Decimal(1)
                 if (inChallenge("poly", 11)) return new Decimal(1)
                 let amt = x
@@ -446,6 +450,7 @@ addLayer("nc", {
                 return base
             },
             effect(x) {
+                if (getClickableState("pf", 121)) return new Decimal(1)
                 if (getClickableState("div", 1001)) return new Decimal(1)
                 if (inChallenge("poly", 11)) return new Decimal(1)
                 let amt = x
@@ -507,7 +512,7 @@ addLayer("nc", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasAchievement("pf", 21)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -521,6 +526,7 @@ addLayer("nc", {
                 return base
             },
             effect(x) {
+                if (getClickableState("pf", 121)) return new Decimal(1)
                 if (getClickableState("div", 1001)) return new Decimal(1)
                 if (inChallenge("poly", 11)) return new Decimal(1)
                 let amt = x
@@ -558,6 +564,82 @@ addLayer("nc", {
                 return [totalCost, timesBought]
             },
         },
+        23: {
+            base() {return new Decimal("1e12000")},
+            exponentialBase() {
+                let init = new Decimal("1e200")
+                return init
+            },
+            cost(x) {
+                let base = tmp[this.layer].buyables[this.id].base
+                let expbase = tmp[this.layer].buyables[this.id].exponentialBase
+                let multi = new Decimal(expbase).pow(x)
+
+                let final = base.mul(multi)
+
+                return final //if you add anything to the cost formula, make sure to update the buymax()!
+                //do this by using the reciprocoal function, and right after let timesBought
+                //also, after the line after initializing totalCost, use it with same function
+            },
+            title: "Maximized Chance",
+            display() {
+                let added = ""
+                return "Multiplies the chance to get Bonus/Standard/Neutral by x" + format(tmp[this.layer].buyables[this.id].effectBase) + " per purchase." + "\n" + "Bought: " + getBuyableAmount(this.layer, this.id) + added + "\n" + "Cost: " + format(this.cost()) + "\n" + "Effect: x" + format(this.effect())
+            },
+            canAfford() { return player[this.layer].points.gte(this.cost()) },
+            buy() {
+                if (false){
+                    let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
+                    let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
+                } else {
+                    player[this.layer].points = player[this.layer].points.sub(this.cost())
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                }
+            },
+            effectBase() {
+                let base = new Decimal(1.125)
+                return base
+            },
+            effect(x) {
+                if (getClickableState("pf", 121)) return new Decimal(1)
+                if (getClickableState("div", 1001)) return new Decimal(1)
+                if (inChallenge("poly", 11)) return new Decimal(1)
+                let amt = x
+                let base = tmp[this.layer].buyables[this.id].effectBase
+
+                let effect = base.pow(amt)
+                
+                let softcap = new Decimal(0.5)
+                let softcapStart = new Decimal("100")
+
+                if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+
+                return effect
+            },
+            unlocked() {return hasAchievement("pf", 21)},
+            buyMax() {
+                let timesBought = player[this.layer].points
+                //insert cost effects here
+
+                timesBought = timesBought.mul(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].base)
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+                timesBought = timesBought.add(1).log(tmp[this.layer].buyables[this.id].exponentialBase)
+                timesBought = timesBought.floor()
+
+                let totalCost = tmp[this.layer].buyables[this.id].base
+                totalCost = totalCost.mul(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+
+                //insert cost effects here
+
+                let polynomial = new Decimal(tmp[this.layer].buyables[this.id].exponentialBase)
+                polynomial = polynomial.pow(timesBought).sub(1)
+                polynomial = polynomial.div(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                totalCost = totalCost.mul(polynomial)
+                return [totalCost, timesBought]
+            },
+        },
     },
 
     update(diff){
@@ -571,6 +653,7 @@ addLayer("nc", {
             let layer = "nc"
             let list = [11, 12, 13]
             if (hasUpgrade("pf", 22)) list.push(21)
+            if (hasAchievement("pf", 21)) list.push(22)
             for (const id of list){
                 if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                     tmp[layer].buyables[id].buy()
@@ -591,7 +674,7 @@ addLayer("nc", {
 
     glowColor() {
         let layer = "nc"
-        for (const id of [11, 12, 13, 21, 22]) {
+        for (const id of [11, 12, 13, 21, 22, 23]) {
             if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                 return "cyan"
             }
@@ -601,7 +684,7 @@ addLayer("nc", {
     },
     shouldNotify() {
         let layer = "nc"
-        for (const id of [11, 12, 13, 21, 22]) {
+        for (const id of [11, 12, 13, 21, 22, 23]) {
             if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                 return true
             }

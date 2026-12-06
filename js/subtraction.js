@@ -967,6 +967,10 @@ addLayer("sub", {
         
         mult = new Decimal("1e1000")
         player.add.softcap1Start = mult
+
+        if (hasAchievement("a", 81)){
+            player.sub.negativity = player.sub.negativity.add(player.sub.negativityGain.mul(diff))
+        }
     },
 
     glowColor() {
@@ -998,5 +1002,9 @@ addLayer("sub", {
         return false
     },
 
-    tooltip() {return format(player.sub.points) + " Subtraction (+" + format(getResetGain("sub")) + " Subtraction/s)"},
+    tooltip() {
+        let text = format(player.sub.points) + " Subtraction (+" + format(getResetGain("sub")) + " Subtraction/s)"
+        if (player.sub.points.gte(player.sub.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.sub.softcap1Start)} - ^${format(player.sub.softcap1)}]`
+        return text
+    },
 })

@@ -9,8 +9,8 @@ addLayer("p", {
 
         softcap1: new Decimal(0.25),
         softcap1Start: new Decimal("1e1000"), //defaults for normal layers
-        softcap1: new Decimal(0.25),
-        softcap1Start: new Decimal("e1e5"), //defaults for normal layers
+        softcap2: new Decimal(0.25),
+        softcap2Start: new Decimal("e1e5"), //defaults for normal layers
     }},
     color: "rgb(0,204,255)",
     requires() {

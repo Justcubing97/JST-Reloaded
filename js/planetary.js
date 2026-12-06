@@ -295,6 +295,7 @@ addLayer("pf", {
                 ["display-text", function(){if (hasAchievement("pf", 12)) return `PC2: Unlock a meta-effect of functions.`}],
                 ["display-text", function(){if (hasAchievement("pf", 13)) return `PC3: -0.1 to the exponent of Core Booster cost, and unlock an effect of Core Boosters.`}],
                 ["display-text", function(){if (hasAchievement("pf", 14)) return `PC4: -0.00002 to Division time scaling. Division boosts Planetary Fragments at a reduced rate.`}],
+                ["display-text", function(){if (hasAchievement("pf", 21)) return `PC5: Automate the 5th Number Core buyable, and unlock a 6th. x1e200 Number Cores!`}],
                 ["display-text", function(){if (hasAchievement("pf", 22)) return `PC6: Passively generate Shapes. Add three completions to Constructor Sacrifice.`}],
                 ["display-text", function(){if (hasAchievement("pf", 23)) return `PC7: ^1.05 CS and the Point boost from Constructor Sacrifice is now x1e1375.`}],
                 ["display-text", function(){if (hasAchievement("pf", 24)) return `PC8: +0.5 to the bases of Length and Width, and the Vertex hardcap is now a super strong softcap.`}],
@@ -326,6 +327,7 @@ addLayer("pf", {
         let mult
         mult = player.pf.tentativeTime.div(5).pow(player.pf.tentativeTime.add(1).log(100).pow(1))
         if (player.pf.position.gte(5)) mult = mult.pow(Decimal.div(1, player.pf.position).mul(1.5))
+        if (player.pf.position.gte(8)) mult = mult.pow(Decimal.div(1, player.pf.position.mul(1)).mul(6))
         mult = mult.mul(buyableEffect("pf", 11)[0])
 
         if (hasMilestone("pf", 4)) mult = mult.mul(50)
@@ -334,11 +336,13 @@ addLayer("pf", {
         if (hasMilestone("pf", 7)) mult = mult.mul(milestoneEffect("pf", 7))
         if (player.d.points.gte(5)) mult = mult.mul(100)
         mult = mult.mul(buyableEffect("pf", 32)[1])
+        if (hasMilestone("pf", 13)) mult = mult.mul(10000)
 
         player.pf.stoneGain = mult
 
         mult = player.pf.tentativeTime.div(5).pow(player.pf.tentativeTime.add(1).log(200).pow(0.9))
         if (player.pf.position.gte(5)) mult = mult.pow(Decimal.div(1, player.pf.position).mul(1.5))
+        if (player.pf.position.gte(8)) mult = mult.pow(Decimal.div(1, player.pf.position.mul(1)).mul(7))
         mult = mult.mul(buyableEffect("pf", 12)[0])
 
         if (hasMilestone("pf", 4)) mult = mult.mul(50)
@@ -347,11 +351,13 @@ addLayer("pf", {
         if (hasMilestone("pf", 7)) mult = mult.mul(milestoneEffect("pf", 7))
         if (player.d.points.gte(5)) mult = mult.mul(100)
         mult = mult.mul(buyableEffect("pf", 32)[1])
+        if (hasMilestone("pf", 13)) mult = mult.mul(10000)
 
         player.pf.copperGain = mult
 
         mult = player.pf.tentativeTime.div(5).pow(player.pf.tentativeTime.add(1).log(300).pow(0.8))
         if (player.pf.position.gte(5)) mult = mult.pow(Decimal.div(1, player.pf.position).mul(1.5))
+        if (player.pf.position.gte(8)) mult = mult.pow(Decimal.div(1, player.pf.position.mul(1)).mul(6))
         mult = mult.mul(buyableEffect("pf", 13)[0])
 
         if (hasMilestone("pf", 4)) mult = mult.mul(50)
@@ -360,11 +366,13 @@ addLayer("pf", {
         if (hasMilestone("pf", 7)) mult = mult.mul(milestoneEffect("pf", 7))
         if (player.d.points.gte(5)) mult = mult.mul(100)
         mult = mult.mul(buyableEffect("pf", 32)[1])
+        if (hasMilestone("pf", 13)) mult = mult.mul(10000)
 
         player.pf.ironGain = mult
 
         mult = player.pf.tentativeTime.div(5).pow(player.pf.tentativeTime.add(1).log(400).pow(0.7))
         if (player.pf.position.gte(5)) mult = mult.pow(Decimal.div(1, player.pf.position).mul(1.5))
+        if (player.pf.position.gte(8)) mult = mult.pow(Decimal.div(1, player.pf.position.mul(1)).mul(8))
         mult = mult.mul(buyableEffect("pf", 21)[0])
 
         if (hasMilestone("pf", 4)) mult = mult.mul(50)
@@ -373,6 +381,7 @@ addLayer("pf", {
         if (hasMilestone("pf", 7)) mult = mult.mul(milestoneEffect("pf", 7))
         if (player.d.points.gte(5)) mult = mult.mul(100)
         mult = mult.mul(buyableEffect("pf", 32)[1])
+        if (hasMilestone("pf", 13)) mult = mult.mul(10000)
 
         player.pf.goldGain = mult
 
@@ -388,6 +397,7 @@ addLayer("pf", {
         if (hasUpgrade("ar", 101)) mult = mult.mul(100)
         if (hasMilestone("pb", 6)) mult = mult.mul(player.pb.e3)
         mult = mult.mul(buyableEffect("pf", 32)[1])
+        if (hasMilestone("pf", 13)) mult = mult.mul(10000)
 
         player.pf.diamondGain = mult
     
@@ -400,6 +410,7 @@ addLayer("pf", {
         if (player.d.points.gte(5)) mult = mult.mul(100)
         if (hasMilestone("pb", 6)) mult = mult.mul(player.pb.e3)
         mult = mult.mul(buyableEffect("pf", 32)[1])
+        if (hasMilestone("pf", 13)) mult = mult.mul(10000)
 
         if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
         
@@ -411,12 +422,15 @@ addLayer("pf", {
         mult = mult.mul(buyableEffect("pf", 121))
         if (hasMilestone("pb", 6)) mult = mult.mul(player.pb.e3)
         mult = mult.mul(buyableEffect("pf", 32)[1])
+        if (hasMilestone("pf", 13)) mult = mult.mul(10000)
         
         player.pf.rubyGain = mult
     
         mult = player.pf.tentativeTime.div(5).pow(player.pf.tentativeTime.add(1).log("1e50").pow(0.001))
         if (player.pf.position.gte(5)) mult = mult.pow(Decimal.div(1, player.pf.position).mul(3))
         mult = mult.mul(buyableEffect("pf", 32)[0])
+        if (hasMilestone("pb", 8)) mult = mult.mul(player.pb.e3)
+        if (hasMilestone("pf", 13)) mult = mult.mul(10000)
         
         player.pf.ametrineGain = mult
     },
@@ -1138,6 +1152,46 @@ addLayer("pf", {
             currencyInternalName: "iron",
             currencyLayer: "pf",
         },
+        127: {
+            title() {
+                if (player.pf.ametrine.gte("1e14") || hasUpgrade(this.layer, this.id)) return "Iron Boost III"
+                return "???"
+            },
+            effect() {
+                let base = player.pf.iron.add(1)
+                
+                base = base.pow(0.2)
+
+                return Decimal.max(1, base)
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to Triangles"
+                if (player.pf.ametrine.gte("1e14") || hasUpgrade(this.layer, this.id)) return text
+            },
+            description() {
+                if (player.pf.ametrine.gte("1e14") || hasUpgrade(this.layer, this.id)) return "Iron boosts Triangles."
+                return "You need 1e14 Ametrine to unlock this upgrade!"
+            },
+            cost() {
+                let base = new Decimal("1e48")
+                
+                return base
+            },
+            canAfford() {
+                return player.pf.ametrine.gte("1e14")
+            },
+            style() {
+                if (hasUpgrade(this.layer, this.id)) return;
+                if (!player.pf.ametrine.gte("1e14")) return {
+                    "background-color": "rgb(0,0,0)",
+                    "color": "rgb(255,255,255)",
+                    "border-color": "rgb(255,255,255)",
+                }
+            },
+            currencyDisplayName: "Iron",
+            currencyInternalName: "iron",
+            currencyLayer: "pf",
+        },
         
         135: {
             title() {
@@ -1273,7 +1327,7 @@ addLayer("pf", {
                 return base
             },
             effectDisplay() {
-                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to bases"
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to power"
                 if (player.pf.ruby.gte("1e7") || hasUpgrade(this.layer, this.id)) return text
             },
             description() {
@@ -1291,6 +1345,46 @@ addLayer("pf", {
             style() {
                 if (hasUpgrade(this.layer, this.id)) return;
                 if (!player.pf.ruby.gte("1e7")) return {
+                    "background-color": "rgb(0,0,0)",
+                    "color": "rgb(255,255,255)",
+                    "border-color": "rgb(255,255,255)",
+                }
+            },
+            currencyDisplayName: "Diamond",
+            currencyInternalName: "diamond",
+            currencyLayer: "pf",
+        },
+        147: {
+            title() {
+                if (player.pf.ametrine.gte("1e10") || hasUpgrade(this.layer, this.id)) return "Diamond Boost III"
+                return "???"
+            },
+            effect() {
+                let base = player.pf.diamond.add(1)
+                
+                base = base.pow(0.15).mul(5)
+
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to AC6 Points"
+                if (player.pf.ametrine.gte("1e10") || hasUpgrade(this.layer, this.id)) return text
+            },
+            description() {
+                if (player.pf.ametrine.gte("1e10") || hasUpgrade(this.layer, this.id)) return "Diamond boosts the gain of AC6 Points."
+                return "You need 1e10 Ametrine to unlock this upgrade!"
+            },
+            cost() {
+                let base = new Decimal("1e22")
+                
+                return base
+            },
+            canAfford() {
+                return player.pf.ametrine.gte("1e10")
+            },
+            style() {
+                if (hasUpgrade(this.layer, this.id)) return;
+                if (!player.pf.ametrine.gte("1e10")) return {
                     "background-color": "rgb(0,0,0)",
                     "color": "rgb(255,255,255)",
                     "border-color": "rgb(255,255,255)",
@@ -1383,6 +1477,18 @@ addLayer("pf", {
             requirementDescription: "11: 1e33 Planetary Fragments",
             effectDescription: "Automate the first three CB upgrades in the second row, and improve their first effect.",
             done() { return player.pf.points.gte("1e33") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        12: {
+            requirementDescription: "12: 1e43 Planetary Fragments",
+            effectDescription: "Unlock a third row of Shape upgrades, and the Vertex super-softcap is slightly weaker.",
+            done() { return player.pf.points.gte("1e43") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        13: {
+            requirementDescription: "13: 1e46 Planetary Fragments",
+            effectDescription: "x10,000 all Expedition resources.",
+            done() { return player.pf.points.gte("1e46") },
             unlocked() {return hasMilestone(this.layer, this.id - 1)},
         },
     },
@@ -1795,9 +1901,9 @@ addLayer("pf", {
         },
         21: {
             name: "5: Number Core Nonexistence",
-            done() {return false},
+            done() {return getClickableState("pf", 121) && player.poly.points.gte("1e825")},
             unlocked() {return true},
-            tooltip() {return "Have % Shapes without Number Cores or NC buyables."},
+            tooltip() {return "Have 1e825 Shapes without Number Cores or NC buyables."},
             style() {return {
                 "width": "200px",
                 "height": "120px",
@@ -2516,7 +2622,7 @@ addLayer("pf", {
                     "height": "120px",
                 }
             },
-            unlocked() {return hasUpgrade("pf", 27)},
+            unlocked() {return hasUpgrade("f", 57)},
         },
         32: {
             base() {return new Decimal("50e6")},
@@ -3089,6 +3195,7 @@ addLayer("pf", {
                 let base = tmp[this.layer].buyables[this.id].effectBase
 
                 let effect = base.pow(amt.sub(1))
+                if (hasUpgrade("poly", 32)) effect = effect.mul(upgradeEffect("poly", 32))
                 
                 let softcap = new Decimal(0.5)
                 let softcapStart = new Decimal("1e100")
@@ -3172,6 +3279,10 @@ addLayer("pf", {
         
         mult = player.pf.mercuryEffect
         //put pp boosts here
+
+        //mul
+        if (hasUpgrade("ar", 105)) mult = mult.mul(upgradeEffect("ar", 105))
+        //pow
         if (hasAchievement("pf", 11)) mult = mult.pow(1.05)
         if (hasUpgrade("pf", 115)) mult = mult.pow(upgradeEffect("pf", 115))
         if (player.d.points.gte(5)) mult = mult.pow(1.025)

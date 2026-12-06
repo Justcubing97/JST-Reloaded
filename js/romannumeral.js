@@ -6,6 +6,9 @@ addLayer("rn", {
         unlocked: false,
 		points: new Decimal(0),
 
+        nullaExponent: new Decimal(1),
+        nullaExponentGain: new Decimal(0),
+
         softcap1: new Decimal(0.25),
         softcap1Start: new Decimal("1e1000"), //defaults for normal layers
     }},
@@ -38,8 +41,11 @@ addLayer("rn", {
         if (hasUpgrade("rn", 25)) mult = mult.mul(upgradeEffect("rn", 25))
         if (hasMilestone("rn", 4)) mult = mult.mul(milestoneEffect("rn", 4))
         if (hasUpgrade("rn", 27)) mult = mult.mul(500)
+        if (hasUpgrade("rn", 35)) mult = mult.mul("1e10")
         //exp 
         if (hasMilestone("rn", 2)) mult = mult.pow(1.25)
+        if (hasMilestone("rn", 7)) mult = mult.pow(1.1)
+        mult = mult.pow(player.rn.nullaExponent)
         //other hypers
         //time dilations/chals
         //final
@@ -81,6 +87,8 @@ addLayer("rn", {
 
         let keptBuyables = []
 
+        let keptNE = player.rn.nullaExponent
+
         // Stage 3, track which main features you want to keep - all upgrades, total points, specific toggles, etc.
         let keep = ["upgrades", "points", "buyables", "milestones", "challenges"];
 
@@ -88,6 +96,7 @@ addLayer("rn", {
         layerDataReset(this.layer, keep);
 
         // Stage 5, add back in the specific subfeatures you saved earlier
+        player.rn.nullaExponent = keptNE
     }, //THANK YOU ESCAPEE FROM THE TMT SERVER
     
     tabFormat: {
@@ -113,6 +122,13 @@ addLayer("rn", {
                 ["display-text", function(){return `You have ${format(player.f.points)} Fundamentality.`}],
                 "blank",
                 "challenges",
+                "blank",
+                "clickables",
+                "blank",
+                ["display-text", function(){if (hasUpgrade("rn", 34)) return `Your Nulla Exponent is ^${format(player.rn.nullaExponent)} (NE).`}],
+                ["display-text", function(){if (hasUpgrade("rn", 34)) return `Sacrificing now will add +${format(player.rn.nullaExponentGain)} to your NE.`}],
+                ["display-text", function(){if (hasUpgrade("rn", 34)) return `NE is based on your Vinculum Tier.`}],
+                ["display-text", function(){if (hasUpgrade("rn", 34)) return `NE boosts Roman Essence, and AC6 Points.`}],
             ],
             unlocked() {return hasUpgrade("rn", 17)},
         },
@@ -243,6 +259,36 @@ addLayer("rn", {
             cost: new Decimal("1e66"),
             unlocked(){return hasUpgrade("rn", 27)},
         },
+        32: {
+            title: "Thousands of Tens",
+            description: "Vinculum Tier now gives free \"X\" buyables.",
+            cost: new Decimal("1e73"),
+            unlocked(){return hasUpgrade("rn", 31)},
+        },
+        33: {
+            title: "The 3000 in 3999",
+            description: "Unlock the \"M\" buyable.",
+            cost: new Decimal("1e81"),
+            unlocked(){return hasUpgrade("rn", 32)},
+        },
+        34: {
+            title: "Nulla as Zero",
+            description: "Unlock Nulla Sacrifice.",
+            cost: new Decimal("1e91"),
+            unlocked(){return hasUpgrade("rn", 33)},
+        },
+        35: {
+            title: "Simplistic Multiplier",
+            description: "x1e10 RE.",
+            cost: new Decimal("1e105"),
+            unlocked(){return hasUpgrade("rn", 34)},
+        },
+        36: {
+            title: "Higher Numbers!!!",
+            description: "Weaken the third scaling of Vinculum Tier.",
+            cost: new Decimal("1e129"),
+            unlocked(){return hasUpgrade("rn", 34)},
+        },
     },
 
     buyables: {
@@ -294,6 +340,8 @@ addLayer("rn", {
                 if (hasMilestone("rn", 6)) amt = amt.add(challengeEffect("rn", 11)[1])
 
                 let effect = base.pow(amt)
+
+                effect = effect.pow(buyableEffect("rn", 31))
                 
                 let softcap1 = new Decimal(0.25)
                 let softcap1Start = new Decimal("1e100000")
@@ -377,6 +425,8 @@ addLayer("rn", {
 
                 let effect = base.pow(amt)
 
+                effect = effect.pow(buyableEffect("rn", 31))
+
                 if (hasMilestone("rn", 6)) effect = effect.pow(1.1)
                 
                 let softcap1 = new Decimal(0.25)
@@ -434,6 +484,7 @@ addLayer("rn", {
             title: "X",
             display() {
                 let added = ""
+                if (challengeCompletions("rn", 11) > 0 && hasUpgrade(this.layer, 32)) added = `+${format(challengeEffect("rn", 11)[1])}`
                 return "Multiplies the \"V\" buyable base effect by x" + format(tmp[this.layer].buyables[this.id].effectBase) + " each purchase." + "\n" + "Bought: " + getBuyableAmount(this.layer, this.id) + added + "\n" + "Cost: " + format(this.cost()) + "\n" + "Effect: x" + format(this.effect())
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
@@ -455,8 +506,11 @@ addLayer("rn", {
             effect(x) {
                 let amt = x
                 let base = tmp[this.layer].buyables[this.id].effectBase
+                if (hasUpgrade(this.layer, 32)) amt = amt.add(challengeEffect("rn", 11)[1])
 
                 let effect = base.pow(amt)
+
+                effect = effect.pow(buyableEffect("rn", 31))
 
                 if (hasMilestone("rn", 6)) effect = effect.pow(1.1)
                 
@@ -520,7 +574,7 @@ addLayer("rn", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("rn", 7)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -539,6 +593,8 @@ addLayer("rn", {
                 let base = tmp[this.layer].buyables[this.id].effectBase
 
                 let effect = base.pow(amt)
+
+                effect = effect.pow(buyableEffect("rn", 31))
                 
                 let softcap1 = new Decimal(0.25)
                 let softcap1Start = new Decimal("1e25")
@@ -602,7 +658,7 @@ addLayer("rn", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("rn", 7)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -621,6 +677,8 @@ addLayer("rn", {
                 let base = tmp[this.layer].buyables[this.id].effectBase
 
                 let effect = base.pow(amt)
+
+                effect = effect.pow(buyableEffect("rn", 31))
                 
                 let softcap1 = new Decimal(0.25)
                 let softcap1Start = new Decimal("1e10")
@@ -684,7 +742,7 @@ addLayer("rn", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("rn", 7)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -702,6 +760,8 @@ addLayer("rn", {
                 let base = tmp[this.layer].buyables[this.id].effectBase
 
                 let effect = base.pow(amt)
+
+                effect = effect.pow(buyableEffect("rn", 31))
                 
                 let softcap1 = new Decimal(0.25)
                 let softcap1Start = new Decimal("2500")
@@ -740,6 +800,84 @@ addLayer("rn", {
                 return [totalCost, timesBought]
             },
         },
+        31: {
+            base() {return new Decimal("1e80")},
+            exponentialBase() {
+                let init = new Decimal("1e10")
+                return init
+            },
+            cost(x) {
+                let base = tmp[this.layer].buyables[this.id].base
+                let expbase = tmp[this.layer].buyables[this.id].exponentialBase
+                let multi = new Decimal(expbase).pow(x)
+
+                let final = base.mul(multi)
+
+                return final //if you add anything to the cost formula, make sure to update the buymax()!
+                //do this by using the reciprocoal function, and right after let timesBought
+                //also, after the line after initializing totalCost, use it with same function
+            },
+            title: "M",
+            display() {
+                let added = ""
+                return "Raises the above buyable effects by ^" + format(tmp[this.layer].buyables[this.id].effectBase) + " each purchase." + "\n" + "Bought: " + getBuyableAmount(this.layer, this.id) + added + "\n" + "Cost: " + format(this.cost()) + "\n" + "Effect: ^" + format(this.effect())
+            },
+            canAfford() { return player[this.layer].points.gte(this.cost()) },
+            buy() {
+                if (false){
+                    let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
+                    let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
+                } else {
+                    player[this.layer].points = player[this.layer].points.sub(this.cost())
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                }
+            },
+            effectBase() {
+                let base = new Decimal("1.01")
+                return base
+            },
+            effect(x) {
+                let amt = x
+                let base = tmp[this.layer].buyables[this.id].effectBase
+
+                let effect = base.pow(amt)
+                
+                let softcap1 = new Decimal(0.25)
+                let softcap1Start = new Decimal("2500")
+
+                if (effect.gte(softcap1Start)) effect = effect.pow(softcap1).mul(new Decimal(softcap1Start).pow(decimalOne.sub(softcap1))) //softcap
+                
+                let softcap2 = new Decimal(0.1)
+                let softcap2Start = new Decimal("1e10")
+
+                if (effect.gte(softcap2Start)) effect = effect.pow(softcap2).mul(new Decimal(softcap2Start).pow(decimalOne.sub(softcap2))) //softcap
+
+                return effect
+            },
+            unlocked() {return hasUpgrade("rn", 33)},
+            buyMax() {
+                let timesBought = player[this.layer].points
+                //insert cost effects here
+
+                timesBought = timesBought.mul(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].base)
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+                timesBought = timesBought.add(1).log(tmp[this.layer].buyables[this.id].exponentialBase)
+                timesBought = timesBought.floor()
+
+                let totalCost = tmp[this.layer].buyables[this.id].base
+                totalCost = totalCost.mul(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+
+                //insert cost effects here
+
+                let polynomial = new Decimal(tmp[this.layer].buyables[this.id].exponentialBase)
+                polynomial = polynomial.pow(timesBought).sub(1)
+                polynomial = polynomial.div(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                totalCost = totalCost.mul(polynomial)
+                return [totalCost, timesBought]
+            },
+        },
     },
 
     challenges: {
@@ -768,6 +906,20 @@ addLayer("rn", {
                 if (challengeCompletions(this.layer, this.id) >= 15){
                     if (hasUpgrade("ar", 104)) base = base.pow(1.0333)
                     else base = base.pow(1.1)
+                }
+
+                if (challengeCompletions(this.layer, this.id) >= 30){
+                    if (hasUpgrade("ar", 46)) base = base.pow(1.4)
+                    else base = base.pow(1.5)
+                }
+                
+                if (challengeCompletions(this.layer, this.id) >= 40){
+                    if (hasUpgrade("rn", 36)) base = base.pow(1.05)
+                    else base = base.pow(2)
+                }
+                
+                if (challengeCompletions(this.layer, this.id) >= 49){
+                    base = base.pow(1.5)
                 }
 
                 return base
@@ -837,6 +989,38 @@ addLayer("rn", {
             done() { return inChallenge("ar", 23) && player.points.gte("1e275000") },
             unlocked() { return hasMilestone("rn", this.id - 1) },
         },
+        7: {
+            requirementDescription: "7: 1e382,000 Points in AC6",
+            effectDescription: "Automate and bulk-buy the \"L\", \"C\", and \"D\" buyables. ^1.1 Roman Essence.",
+            done() { return inChallenge("ar", 23) && player.points.gte("1e382000") },
+            unlocked() { return hasMilestone("rn", this.id - 1) },
+        },
+        8: {
+            requirementDescription: "8: 1e530,000 Points in AC6",
+            effectDescription: "The base of \"IXCM Repetition\" is now 5.",
+            done() { return inChallenge("ar", 23) && player.points.gte("1e530000") },
+            unlocked() { return hasMilestone("rn", this.id - 1) },
+        },
+    },
+
+    clickables: {
+        11: {
+            title() {
+                return "Nulla Sacrifice"
+            },
+            canClick() {return true},
+            onClick() {
+                player.rn.nullaExponent = player.rn.nullaExponent.add(player.rn.nullaExponentGain)
+                player.rn.challenges[11] = 0
+            },
+            style() {
+                return {
+                    "width": "150px",
+                    "height": "100px",
+                }
+            },
+            unlocked() {return hasUpgrade("rn", 34)},
+        },
     },
 
     update(diff){
@@ -849,18 +1033,29 @@ addLayer("rn", {
             let layer = "rn"
             let list = [11]
             if (hasMilestone("rn", 5)) list.push(12, 13)
+            if (hasMilestone("rn", 7)) list.push(21, 22, 23)
             for (const id of list){
                 if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                     tmp[layer].buyables[id].buy()
                 }
             }
         }
+
+        //arithmetic upgrade 26
+        if (player.f.points.gte(tmp.rn.challenges[11].goal) && player.rn.challenges[11] < 50 && inChallenge("ar", 23) && hasUpgrade("ar", 45)) player.rn.challenges[11] += 1
+
+        //ne
+        if (hasUpgrade("rn", 34)){
+            let mult = new Decimal(player.rn.challenges[11]).add(1)
+            mult = mult.log("1e10").add(1)
+            player.rn.nullaExponentGain = Decimal.max(0, mult.sub(player.rn.nullaExponent))
+        }
     },
 
     glowColor() {
         let layer = "rn"
         if (tmp.rn.challenges[11].canComplete && inChallenge(layer, 11)) return "red"
-        for (const id of [11, 12, 13]) {
+        for (const id of [11, 12, 13, 21, 22, 23, 31]) {
             if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                 return "cyan"
             }
@@ -871,7 +1066,7 @@ addLayer("rn", {
     shouldNotify() {
         let layer = "rn"
         if (tmp.rn.challenges[11].canComplete && inChallenge(layer, 11)) return true
-        for (const id of [11, 12, 13]) {
+        for (const id of [11, 12, 13, 21, 22, 23, 31]) {
             if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                 return true
             }

@@ -138,6 +138,14 @@ addLayer("poly", {
         // Stage 2, track which specific subfeatures you want to keep, e.g. Upgrade 11, Challenge 32, Buyable 12
         let keptUpgrades = []
 
+        if (hasMilestone("pf", 12)){
+            for (const id of [31, 32, 33, 34, 35, 36, 37]) {
+                if (hasUpgrade("poly", id)) {
+                    keptUpgrades.push(id)
+                }
+            }
+        }
+
         let keptBuyables = []
 
         let keptMilestones = []
@@ -170,6 +178,8 @@ addLayer("poly", {
         player.poly.milestones.push(...keptMilestones)
 
         if (hasMilestone("pf", 9)) player.poly.challenges[11] = sacrificeKept
+        
+        player[this.layer].upgrades.push(...keptUpgrades)
     }, //THANK YOU ESCAPEE FROM THE TMT SERVER
     tabFormat: {
         "Main": {
@@ -180,7 +190,7 @@ addLayer("poly", {
                 ["display-text", function(){return `You have ${format(player.ar.points)} Operation Power.`}],
                 ["display-text", function(){return `You have Polygon resetted ${formatWhole(player.poly.resets)} times.`}],
                 "blank",
-                ["upgrades", [1, 2]],
+                ["upgrades", [1, 2, 3]],
             ],
         },
         "Vertices/Edges": {
@@ -329,6 +339,7 @@ addLayer("poly", {
         if (player.d.points.gte(5)) mult = mult.pow(1.025)
 
         if (type == "t"){
+            if (hasUpgrade("pf", 127)) mult = mult.mul(upgradeEffect("pf", 127))
             mult = mult.pow(player.poly.hexagonsEffect2)
         }
         if (type == "s"){
@@ -494,6 +505,30 @@ addLayer("poly", {
             description: "Unlock Division.",
             cost: new Decimal("1e28"),
             unlocked() { return hasUpgrade(this.layer, 17) },
+        },
+        
+        31: {
+            title: "Angle Trisection",
+            description: "You are thrice as likely to get Standard or Neutral.",
+            cost: new Decimal("1e1900"),
+            unlocked() { return hasMilestone("pf", 12) },
+        },
+        32: {
+            title: "Polar Function Density",
+            effect() {
+                let base = player.ar.arFunction.add(1)
+                
+                base = base.log(20).add(1)
+
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to power"
+                return text
+            },
+            description: "Functions boost the power of Saturn generators.",
+            cost: new Decimal("1e2080"),
+            unlocked() { return hasMilestone("pf", 12) },
         },
 
         101: {
@@ -1745,7 +1780,7 @@ addLayer("poly", {
                     new Decimal("1e59650"),
                     new Decimal("1e61700"),
                     
-                    new Decimal("1e73500"),
+                    new Decimal("1e72700"),
                 ]
 
                 return base[challengeCompletions(this.layer, this.id)]
@@ -1832,11 +1867,13 @@ addLayer("poly", {
         if (hasUpgrade("poly", 11) || hasUpgrade("pf", 12)){
             if (hasAchievement("pf", 24)){
                 let softcap = new Decimal(0.001)
+                if (hasMilestone("pf", 12)) softcap = new Decimal(0.0025)
                 let softcapStart = player.poly.vertCap
 
-                if (player.poly.vertGain.gte(softcapStart)) player.poly.vertGain = player.poly.vertGain.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+                mult = player.poly.vertGain
+                if (mult.gte(softcapStart)) mult = mult.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
                 
-                player.poly.vertices = player.poly.vertices.add(player.poly.vertGain.times(diff))
+                player.poly.vertices = player.poly.vertices.add(mult.times(diff))
             }
             else player.poly.vertices = Decimal.min(player.poly.vertices.add(player.poly.vertGain.times(diff)), player.poly.vertCap)
         }
@@ -2102,9 +2139,6 @@ addLayer("poly", {
             
             let softcapPentagonsEffect12 = new Decimal(0.5)
             let softcapPentagonsEffect12Start = new Decimal("3")
-            
-            let softcapPentagonsEffect13 = new Decimal(0.35)
-            let softcapPentagonsEffect13Start = new Decimal("4")
 
             //effects
             mult = player.poly.triangles.add(1)
@@ -2132,22 +2166,21 @@ addLayer("poly", {
             
             if (mult.gte(softcapPentagonsEffect11Start)) mult = mult.pow(softcapPentagonsEffect11).mul(new Decimal(softcapPentagonsEffect11Start).pow(decimalOne.sub(softcapPentagonsEffect11))) //softcap
             if (mult.gte(softcapPentagonsEffect12Start)) mult = mult.pow(softcapPentagonsEffect12).mul(new Decimal(softcapPentagonsEffect12Start).pow(decimalOne.sub(softcapPentagonsEffect12))) //softcap
-            if (mult.gte(softcapPentagonsEffect13Start)) mult = mult.pow(softcapPentagonsEffect13).mul(new Decimal(softcapPentagonsEffect13Start).pow(decimalOne.sub(softcapPentagonsEffect13))) //softcap
 
-            if (!inChallenge("poly", 11)) player.poly.pentagonsEffect1 = mult
+            if (!inChallenge("poly", 11)) player.poly.pentagonsEffect1 = Decimal.min(4, mult)
             else player.poly.pentagonsEffect1 = new Decimal(1)
             //
             mult = player.poly.hexagons.add(1)
             mult = mult.pow(0.01).log(1000000).add(1)
             
-            if (!inChallenge("poly", 11)) player.poly.hexagonsEffect1 = mult
+            if (!inChallenge("poly", 11)) player.poly.hexagonsEffect1 = Decimal.min(1.75, mult)
             else player.poly.hexagonsEffect1 = new Decimal(1)
             
             mult = player.poly.hexagons.add(1)
             mult = mult.pow(0.02).log(10000).add(1)
             if (hasUpgrade("ar", 32)) mult = mult.pow(1.25)
             
-            if (!inChallenge("poly", 11)) player.poly.hexagonsEffect2 = mult
+            if (!inChallenge("poly", 11)) player.poly.hexagonsEffect2 = Decimal.min(4, mult)
             else player.poly.hexagonsEffect2 = new Decimal(1)
         }
 

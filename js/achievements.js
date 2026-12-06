@@ -353,7 +353,7 @@ addLayer("a", {
         },
         76: {
             name: "Numbers in the Quin-decillions",
-            done() {return player.rn.challenges[11] >= 15},
+            done() {return player.rn.challenges[11] >= 15 && inChallenge("ar", 23)},
             unlocked() {return true},
             tooltip() {return "Reach Vinculum Tier 15."},
         },
@@ -365,6 +365,41 @@ addLayer("a", {
             style() {return {
                 "border-color": "red"
             }},
+        },
+        81: {
+            name: "MAXIMUM SUFFERING",
+            done() {
+                return player.points.gte("1e1000") && (
+                    getClickableState("sub", 11) &&
+                    getClickableState("sub", 12) &&
+                    getClickableState("sub", 13) &&
+                    getClickableState("sub", 14) &&
+                    getClickableState("sub", 21) &&
+                    getClickableState("sub", 22) &&
+                    getClickableState("sub", 23) &&
+                    getClickableState("sub", 24) &&
+                    getClickableState("sub", 31) &&
+                    getClickableState("sub", 32) &&
+                    getClickableState("sub", 33) &&
+                    getClickableState("sub", 34) &&
+                    getClickableState("sub", 41) &&
+                    getClickableState("sub", 42) &&
+                    getClickableState("sub", 43) &&
+                    getClickableState("sub", 44) &&
+                    getClickableState("sub", 1001)
+                )
+            },
+            unlocked() {return true},
+            tooltip() {return "Complete the NNL with 16 restrictions active. EFFECT: You can passively generate Negativity, and Negativity boosts Addition Acceleration."},
+            style() {return {
+                "border-color": "red"
+            }},
+        },
+        82: {
+            name: "Planetary Conquerer",
+            done() {return player.pf.points.gte("1e50")},
+            unlocked() {return true},
+            tooltip() {return "Have 1e50 Planetary Fragments."},
         },
     },
 

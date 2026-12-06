@@ -67,7 +67,10 @@ addLayer("pb", {
                 ["display-text", `Your current chances:`],
                 ["display-text", function(){return `Bonus: 1/(PB+1)<sup>${format(player.pb.bonusExponent)}</sup> - (${format(player.pb.bonusChance.mul(100))}%) - +${format(player.pb.gain.mul(player.pb.bonusMultiplier))} PB`}],
                 ["display-text", function(){return `Standard: 1/(PB+1) - (${format(player.pb.standardChance.mul(100))}%) - +${format(player.pb.gain)} PB`}],
-                ["display-text", function(){return `Neutral: 1/(PB+1)<sup>1.5</sup> - (${format(player.pb.neutralChance.mul(100))}%) - nothing`}],
+                ["display-text", function(){
+                    if (hasMilestone("pb", 8)) return `Neutral: 1/(PB+1)<sup>1.5</sup> - (${format(player.pb.neutralChance.mul(100))}%) - +2.000 PB`
+                    return `Neutral: 1/(PB+1)<sup>1.5</sup> - (${format(player.pb.neutralChance.mul(100))}%) - nothing`
+                }],
                 ["display-text", function(){return `Subtraction: 1-(B+S+N) - (${format(Decimal.max(0, new Decimal(1).sub(player.pb.bonusChance).sub(player.pb.standardChance).sub(player.pb.neutralChance).mul(100)))}%) - -2 PB, restricted at zero`}],
                 "blank",
                 ["display-text", function(){return `Your previous test: ${player.pb.chosen}`}],
@@ -78,7 +81,10 @@ addLayer("pb", {
                 "blank",
                 ["display-text", function(){if (hasMilestone("pb", 1)) return `Planetary Boosters multiply terrestrial Planet Generator powers by x${format(player.pb.e1)}`}],
                 ["display-text", function(){if (hasMilestone("pb", 2)) return `Planetary Boosters speed up Expedition time by x${format(player.pb.e2)}`}],
-                ["display-text", function(){if (hasMilestone("pb", 6)) return `Planetary Boosters multiply Diamond-Ruby by x${format(player.pb.e3)}`}],
+                ["display-text", function(){
+                    if (hasMilestone("pb", 8)) return `Planetary Boosters multiply rare resources (Diamond-Ametrine) by x${format(player.pb.e3)}`
+                    if (hasMilestone("pb", 6)) return `Planetary Boosters multiply Diamond-Ruby by x${format(player.pb.e3)}`
+                }],
                 "blank",
                 "h-line",
                 "blank",
@@ -102,6 +108,7 @@ addLayer("pb", {
         }
         else if (new Decimal(Math.random()).lte(player.pb.neutralChance)){
             mult = new Decimal(0)
+            if (hasMilestone("pb", 8)) mult = new Decimal(2)
             player.pb.chosen = "Neutral"
         }
         else {
@@ -154,9 +161,21 @@ addLayer("pb", {
             unlocked() {return hasMilestone(this.layer, this.id - 1)},
         },
         7: {
-            requirementDescription: "7: 160 Planetary Boosters",
+            requirementDescription: "7: 140 Planetary Boosters",
             effectDescription: "Improve the second effect of Planetary Boosters.",
-            done() { return player.pb.highest.gte(160) },
+            done() { return player.pb.highest.gte(140) },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        8: {
+            requirementDescription: "8: 200 Planetary Boosters",
+            effectDescription: "+2 Planetary Boosters. Neutral now gives +2 PB instead of nothing. Improve the third effect of PBs, and it now boosts Ametrine.",
+            done() { return player.pb.highest.gte(200) },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        9: {
+            requirementDescription: "9: 400 Planetary Boosters",
+            effectDescription: "Unlock an effect of Planetary Boosters.",
+            done() { return player.pb.highest.gte(400) },
             unlocked() {return hasMilestone(this.layer, this.id - 1)},
         },
     },
@@ -193,6 +212,7 @@ addLayer("pb", {
         if (hasMilestone("pb", 1)) mult = mult.mul(2)
         if (hasUpgrade("pf", 136)) mult = mult.mul(upgradeEffect("pf", 136))
         if (hasMilestone("div", 16) && player.pb.points.gte(40)) mult = mult.mul(10)
+        mult = mult.mul(buyableEffect("nc", 23))
         
         player.pb.bonusChance = Decimal.min(1, mult)
         
@@ -200,6 +220,8 @@ addLayer("pb", {
         mult = Decimal.div(1, mult.add(1))
         //put boosts here
         if (hasMilestone("pb", 1)) mult = mult.mul(2)
+        if (hasUpgrade("poly", 31)) mult = mult.mul(3)
+        mult = mult.mul(buyableEffect("nc", 23))
         
         player.pb.standardChance = Decimal.min(1, mult)
         
@@ -208,6 +230,8 @@ addLayer("pb", {
         //put boosts here
         if (hasMilestone("pb", 2)) mult = mult.mul(3)
         if (hasUpgrade("pf", 136)) mult = mult.mul(upgradeEffect("pf", 136))
+        if (hasUpgrade("poly", 31)) mult = mult.mul(3)
+        mult = mult.mul(buyableEffect("nc", 23))
         
         player.pb.neutralChance = Decimal.min(1, mult)
 
@@ -217,6 +241,7 @@ addLayer("pb", {
         if (hasMilestone("pb", 2)) mult = mult.add(1)
         if (hasMilestone("pf", 10)) mult = mult.add(1)
         mult = mult.add(getBuyableAmount("pf", 122))
+        if (hasMilestone("pb", 8)) mult = mult.add(2)
 
         player.pb.gain = mult
         //================================
