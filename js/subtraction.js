@@ -20,7 +20,10 @@ addLayer("sub", {
 		style.background = "linear-gradient( rgb(102,51,204), rgb(255,153,255))";
 		return style;
 	},
-    requires: new Decimal("1e140"), // Can be a function that takes requirement increases into account
+    requires() {
+        if (inChallenge("pb", 21)) return new Decimal.tetrate(10, "1e308")
+        return new Decimal("1e140")
+    }, // Can be a function that takes requirement increases into account
     resource: "Subtraction", // Name of prestige currency
     baseResource: "Operation Power", // Name of resource prestige is based on
     baseAmount() {return player.ar.points}, // Get the current amount of baseResource
@@ -53,6 +56,7 @@ addLayer("sub", {
         //exp 
         layer = "d"
         if (player.d.points.gte(5)) mult = mult.pow(1.025)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         layer = "poly"
         if (player.poly.area.gte(2544)) mult = mult.pow(player.poly.areaEffect4)
@@ -129,7 +133,7 @@ addLayer("sub", {
             isNNL = false
         }
 
-        if (resettingLayer == "pf"){
+        if (layers[resettingLayer].row > 4){
             keep = []
             keptUpgrades = []
 
@@ -848,6 +852,7 @@ addLayer("sub", {
             canClick() {
                 if (inChallenge("ar", 13)) return false
                 if (inChallenge("poly", 11)) return false
+                if (inChallenge("pb", 41)) return false
                 return true
             },
             onClick() {
@@ -937,8 +942,10 @@ addLayer("sub", {
         if (hasMilestone("ar", 10)) mult = mult.mul(player.ar.functionE7)
         if (hasUpgrade("poly", 203)) mult = mult.mul(1.5)
         if (player.poly.area.gte(782)) mult = mult.mul(player.poly.areaEffect3)
+        mult = mult.mul(tmp.pb.challenges[41].rewardEffect)
 
         if (hasMilestone("poly", 2)) mult = mult.pow(1.01)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         //end
         if (!getClickableState(this.layer, 1001)) player.sub.currentGain = mult
@@ -969,7 +976,7 @@ addLayer("sub", {
         player.add.softcap1Start = mult
 
         if (hasAchievement("a", 81)){
-            player.sub.negativity = player.sub.negativity.add(player.sub.negativityGain.mul(diff))
+            player.sub.negativity = player.sub.negativity.add(player.sub.currentGain.mul(diff))
         }
     },
 
@@ -1003,6 +1010,7 @@ addLayer("sub", {
     },
 
     tooltip() {
+        if (inChallenge("pb", 21)) return "No Subtraction - in \"NO OPERATIONS AT ALL\""
         let text = format(player.sub.points) + " Subtraction (+" + format(getResetGain("sub")) + " Subtraction/s)"
         if (player.sub.points.gte(player.sub.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.sub.softcap1Start)} - ^${format(player.sub.softcap1)}]`
         return text

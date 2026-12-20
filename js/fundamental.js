@@ -61,6 +61,7 @@ addLayer("f", {
         layer = "ar"
         if (getClickableState("sub", 1001) && getClickableState("sub", 42)) mult = mult.div(player[layer].effectFV1)
         else mult = mult.mul(player[layer].effectFV1)
+        if (hasChallenge(layer, 23)) mult = mult.mul("1e10000")
 
         layer = "poly"
         if (hasUpgrade(layer, 115)) mult = mult.mul("1e100")
@@ -68,6 +69,9 @@ addLayer("f", {
         layer = "pf"
         mult = mult.mul(buyableEffect(layer, 23)[1])
         if (hasUpgrade(layer, 135)) mult = mult.mul(upgradeEffect(layer, 135))
+
+        layer = "sta"
+        if (hasUpgrade(layer, 11)) mult = mult.mul("1e1000")
         //exp 
         layer = "f"
         if (hasUpgrade(layer, 43)) mult = mult.pow(1.044)
@@ -75,6 +79,7 @@ addLayer("f", {
         layer = "d"
         if (player.d.points.gte(1)) mult = mult.pow(1.05)
         if (player.d.points.gte(5)) mult = mult.pow(1.025)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         layer = "poly"
         mult = mult.pow(player.poly.hexagonsEffect1)
@@ -518,11 +523,20 @@ addLayer("f", {
         //softcap
         let mult = new Decimal("1e1000")
         if (hasMilestone("poly", 7)) mult = mult.mul("1e250")
+        if (inChallenge("pb", 31)) mult = new Decimal("1e100")
         player.f.softcap1Start = mult
     
         mult = new Decimal("0.25")
         if (hasMilestone("poly", 7)) mult = mult.mul("2")
+        if (inChallenge("pb", 31)) mult = new Decimal(0.01)
         player.f.softcap1 = mult
+
+        mult = new Decimal(0.25)
+        player.f.softcap2 = mult
+        
+        mult = new Decimal("1e50000")
+        mult = mult.mul(tmp.pb.challenges[31].rewardEffect)
+        player.f.softcap2Start = mult
     },
 
     glowColor() {

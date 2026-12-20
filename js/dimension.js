@@ -107,7 +107,21 @@ addLayer("d", {
             unlocked() { return hasMilestone(this.layer, this.id - 1) },
             style() {
                 return {
-                    "height": "120px"
+                    "height": "135px"
+                }
+            },
+        },
+        6: {
+            requirementDescription: "The 6th Dimension",
+            effectDescription: `
+                Welcome to the spatial temporal dimension. I'm sorry, what does 3.64tx-2.73ty+1.09tz mean??
+                Provide a ^1.01 exponent to Points, Fundamentality, Numbers, Number Cores, Addition, Addition Accleration, Subtraction, Negativity, Multiplication, Products, Division, Shapes, Vertex gain, Edges, Length, Width, Height, Area, Constructor Shapes, Planetary Fragments, Expedition resources, Planet Power, Planetary Generator powers, Roman Essence, Nulla Exponent, Semis, and AC6 Points. Yes, it's one number, but it affects EVERYTHING.
+            `,
+            done() { return player.d.points.gte(5) },
+            unlocked() { return hasMilestone(this.layer, this.id - 1) },
+            style() {
+                return {
+                    "height": "150px"
                 }
             },
         },

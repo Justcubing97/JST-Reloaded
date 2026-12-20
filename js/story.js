@@ -9,6 +9,12 @@ addLayer("story", {
             3: false,
             4: false,
             5: false,
+            6: false,
+            7: false,
+            8: false,
+            9: false,
+            10: false,
+            11: false,
         },
     }},
     color: "rgb(128,0,255)",
@@ -22,10 +28,14 @@ addLayer("story", {
         ["display-text", "<h3>Justcubing97's Something Tree"],
         "blank",
         ["display-text", function(){if (true) return `<h3>Chapter 1: The Void`}],
-        ["microtabs", "stuff"],
+        ["microtabs", "chapter1"],
+        "blank",
+        ["display-text", function(){if (true) return `<h3>Chapter 2: The Companion`}],
+        ["microtabs", "chapter2"],
     ],
+    
     microtabs: {
-        stuff: {
+        chapter1: {
             "Document 1": {
                 style: {
                     "margin": "10px"
@@ -268,7 +278,82 @@ addLayer("story", {
                         I cannot tell. I just know it existed and then—with equal entry proportion—absence.
                         <br><br>
                         From the outside, my concept of time is frozen. But that time was spent in stillness.
-                        `}],
+                    `}],
+                ]
+            },
+        },
+        chapter2: {
+            "Document 6": {
+                style: {
+                    "margin": "10px"
+                },
+                content: [
+                    "blank",
+                    ["display-text", "<h3>Duo Introduction"],
+                    ["display-text", "<i>Requires 1 Operation Power.</i>"],
+                    "blank",
+                    ["display-text", function() {
+                        player.story.documents[6] = player.ar.points.gte(1)
+                        if (player.story.documents[6]) return `
+                        The name's Ashley.
+                        <br><br>
+                        <br><br>
+                        She's your average pretty girl, almost like one of those smart girls in high school that has a drawing hobby.
+                        <br><br>
+                        I've always found them interesting and unique in their own way—is it what she draws, or her overall feel, or her desire to be with me to just talk or hang out?
+                        <br><br>
+                        Ashley is all of the above.
+                        <br><br>
+                        Celestial objects with immaculate detail. A girl who objectively feels better than others. Apparently regretting engaging flirty conversation way, way, way too early.
+                        <br><br>
+                        <br><br>
+                        We met in The Labyrinth. Remember those footsteps? She was the origin.
+                        <br><br>
+                        When I took one, the sound waves duplicated.
+                        <br><br>
+                        A phantom that cannot be parried.
+                        <br><br>
+                        Words—considered the strongest emotionally disparaging tactic—were nullified with her presence.
+                        <br><br>
+                        A girl that didn't chase, yet still let others identify her interest.
+                        <br><br>
+                        <br><br>
+                        So we conversed—for approximately 3 minutes, 47 seconds, and 279 milliseconds (depending on timing)—and then decided to head home. Or rather, Sector 19.
+                        <br><br>
+                        By some unimaginably rare miracle, we resided in the same sector.
+                        <br><br>
+                        <br><br>
+                        A coin flip! I called heads.
+                        <br><br>
+                        I called right.
+                        <br><br>
+                        We headed to my little 4 square meters of space, and she joined me on the bed like she was my girlfriend (which, for the record, she isn't, but I don't really care).
+                        <br><br>
+                        <br><br>
+                        “…name?” She asks, a hint of apprehension. “S-sorry, I should've… asked… earlier.”
+                        <br><br>
+                        “No… you're fine…” I respond, a gentle and eternally caring voice. “Is a nickna—does a nickname suffice?”
+                        <br><br>
+                        “I guess… not that I would care…” An exponentially decaying volume whispers through air—I recognize the <i>tsundere</i> behavior all too well.
+                        <br><br>
+                        “Justcubing97. I know it's quite a mouthful.”
+                        <br><br>
+                        She takes a second. Possibly pondering over it? Making a mental note?
+                        <br><br>
+                        “You know what? JC. For short.”
+                        <br><br>
+                        <br><br>
+                        “…Ashley.” After the short little interaction, she requests a very unsettling request—for the average person, at least.
+                        <br><br>
+                        But at this point, I'm not your average person.
+                        <br><br>
+                        <br><br>
+                        “Can I… c-can I lay down with you?” She rushes the last clause.
+                        <br><br>
+                        I catch it—nearly immediately. Confidence spikes in consideration of everything, and conclusions are ready to be conceived.
+                        <br><br>
+                        I don't deny it.
+                    `}],
                 ]
             },
         },

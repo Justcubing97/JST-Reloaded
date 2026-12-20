@@ -20,7 +20,9 @@ addLayer("mul", {
 		return style;
 	},
     requires() {
+        if (inChallenge("pb", 21)) return new Decimal.tetrate(10, "1e308")
         if (getClickableState("pf", 124)) return new Decimal.tetrate(10, "1e308")
+        if (inChallenge("pb", 41)) return new Decimal.tetrate(10, "1e308")
         return new Decimal("1e165")
     }, // Can be a function that takes requirement increases into account
     resource: "Multiplication", // Name of prestige currency
@@ -30,6 +32,7 @@ addLayer("mul", {
     exponent() {
         let exp = new Decimal(2)
         if (player.mul.points.gte("1e8")) exp = exp.add(0.025)
+        if (player.mul.points.gte("1e13")) exp = exp.add(0.05)
         return exp
     }, // Prestige currency exponent
     directMult() { // Calculate the multiplier for main currency from bonuses
@@ -45,6 +48,9 @@ addLayer("mul", {
         //exp 
         layer = "poly"
         mult = mult.pow(player.poly.pentagonsEffect1)
+
+        layer = "d"
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
         //other hypers
         //time dilations/chals
         //final
@@ -73,7 +79,7 @@ addLayer("mul", {
         
         let isInit = player.mul.initiated
 
-        if (resettingLayer == "poly" || resettingLayer == "pf"){
+        if (resettingLayer == "poly" || layers[resettingLayer].row > 4){
             keep = []
         }
 
@@ -100,6 +106,7 @@ addLayer("mul", {
                 ["display-text", function(){return `You have ${format(player.mul.products)}/${format(player.mul.productsTotal)} Products (no short form).`}],
                 ["display-text", function(){return `You will gain more Multiplication at ${format(getNextAt(this.layer))} Operation Power.`}],
                 ["display-text", function(){if (player.mul.points.gte("1e8")) return `<span style="color: rgb(255,0,0);">At 100,000,000 Multiplication, +0.025 is added to the exponent in the formula.</span>`}],
+                ["display-text", function(){if (player.mul.points.gte("1e13")) return `<span style="color: rgb(255,0,0);">At 1e13 Multiplication, +0.05 is added to the exponent in the formula.</span>`}],
                 "blank",
                 ["display-text", "Products are based on your Multiplication. Each upgrade requires the ones above it."],
                 ["display-text", "For an easy respec, Arithmetic reset."],
@@ -119,6 +126,7 @@ addLayer("mul", {
                         [91, 92, 93],
                         [101, 102, 103],
                         [111, 112, 113],
+                        [121, 122],
                     ],
                 ],
             ],
@@ -469,11 +477,11 @@ addLayer("mul", {
 
                 base = base.log(100).div(20)
 
-                let softcap = new Decimal(0.33)
-                let softcapStart = new Decimal("100")
+                let softcap = new Decimal(0.1)
+                let softcapStart = new Decimal("1")
 
                 if (base.gte(softcapStart)) base = base.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
-                return base
+                return Decimal.min(base, 0.8)
             },
             effectDisplay() {
                 let text =  "+" + format(upgradeEffect(this.layer, this.id)) + " to Vertex buyable base"
@@ -680,7 +688,7 @@ addLayer("mul", {
             branches() {
                 let color = 3
                 if (hasUpgrade(this.layer, this.id)) color = 1
-                return
+                return [[121, color], [122, color]]
             },
         },
         112: {
@@ -699,7 +707,7 @@ addLayer("mul", {
             branches() {
                 let color = 3
                 if (hasUpgrade(this.layer, this.id)) color = 1
-                return
+                return [[121, color], [122, color]]
             },
         },
         113: {
@@ -715,6 +723,71 @@ addLayer("mul", {
                 return player.mul.products.gte(this.cost)
             },
             unlocked() {return hasUpgrade("pf", 26)},
+            branches() {
+                let color = 3
+                if (hasUpgrade(this.layer, this.id)) color = 1
+                return [[121, color], [122, color]]
+            },
+        },
+        
+        121: {
+            title: "Gorgeous Rings",
+            effect() {
+                let base = player.mul.points.add(1)
+
+                base = base.pow(0.25)
+
+                return base
+            },
+            effectDisplay() {
+                let text =  "x" + format(upgradeEffect(this.layer, this.id)) + " to power"
+                return text
+            },
+            description: "Multiplication boosts the power of Saturn Generators.",
+            currencyDisplayName: "Products",
+            currencyInternalName: "products",
+            currencyLayer: "mul",
+            cost: new Decimal("2e30"),
+            pay() {return new Decimal(0)},
+            canAfford() {
+                if (!hasUpgrade(this.layer, 111)) return false
+                if (!hasUpgrade(this.layer, 112)) return false
+                if (!hasUpgrade(this.layer, 113)) return false
+                return player.mul.products.gte(this.cost)
+            },
+            unlocked() {return hasAchievement("pf", 32)},
+            branches() {
+                let color = 3
+                if (hasUpgrade(this.layer, this.id)) color = 1
+                return
+            },
+        },
+        122: {
+            title: "Scorching Temperature",
+            effect() {
+                let base = player.mul.points.add(1)
+
+                base = base.pow(2)
+
+                return base
+            },
+            effectDisplay() {
+                let text =  "x" + format(upgradeEffect(this.layer, this.id)) + " to power"
+                return text
+            },
+            description: "Multiplication boosts the power of Mercury Generators.",
+            currencyDisplayName: "Products",
+            currencyInternalName: "products",
+            currencyLayer: "mul",
+            cost: new Decimal("2e30"),
+            pay() {return new Decimal(0)},
+            canAfford() {
+                if (!hasUpgrade(this.layer, 111)) return false
+                if (!hasUpgrade(this.layer, 112)) return false
+                if (!hasUpgrade(this.layer, 113)) return false
+                return player.mul.products.gte(this.cost)
+            },
+            unlocked() {return hasAchievement("pf", 32)},
             branches() {
                 let color = 3
                 if (hasUpgrade(this.layer, this.id)) color = 1
@@ -811,8 +884,10 @@ addLayer("mul", {
         if (hasUpgrade("mul", 53)) mult = mult.mul(upgradeEffect("mul", 53))
         if (player.poly.area.gte(782)) mult = mult.mul(player.poly.areaEffect3)
         if (hasMilestone("poly", 12)) mult = mult.mul(1.1)
+        mult = mult.mul(tmp.pb.challenges[41].rewardEffect)
 
         if (hasMilestone("poly", 2)) mult = mult.pow(1.01)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         player.mul.productsTotal = mult
 
@@ -848,7 +923,11 @@ addLayer("mul", {
         if (hasUpgrade(this.layer, 111)) difference = difference.add("1e18")
         if (hasUpgrade(this.layer, 112)) difference = difference.add("1e18")
         if (hasUpgrade(this.layer, 113)) difference = difference.add("1e18")
+            
+        if (hasUpgrade(this.layer, 121)) difference = difference.add("2e30")
+        if (hasUpgrade(this.layer, 122)) difference = difference.add("2e30")
 
+        if (hasMilestone("pf", 18)) difference = new Decimal(0)
         player.mul.products = Decimal.max(player.mul.productsTotal.sub(difference), 0)
 
         //automation
@@ -881,6 +960,7 @@ addLayer("mul", {
             if (hasUpgrade("pf", 112)) list.push(51, 52, 53, 61, 62, 71, 81)
             if (hasUpgrade("pf", 26)) list.push(93, 103, 92, 102, 91, 101)
             if (hasUpgrade("f", 55)) list.push(111, 112, 113)
+            if (hasMilestone("pf", 18)) list.push(121, 122)
             for (const id of list){
                 if (!hasUpgrade("mul", id) && canAffordUpgrade("mul", id) && tmp.mul.upgrades[id].unlocked) buyUpgrade("mul", id)
             }
@@ -915,6 +995,8 @@ addLayer("mul", {
     },
 
     tooltip() {
+        if (inChallenge("pb", 41)) return "No Multiplication - in \"Subtraction Realm II\""
+        if (inChallenge("pb", 21)) return "No Multiplication - in \"NO OPERATIONS AT ALL\""
         if (getClickableState("pf", 124)) return "No Multiplication - prepared PC10"
         if (!canReset("mul")) return format(player.mul.points) + " Multiplication (next at " + format(getNextAt("mul")) + " Operation Power)"
         return format(player.mul.points) + " Multiplication (+" + format(getResetGain("mul")) + " Multiplication)"

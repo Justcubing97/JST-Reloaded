@@ -51,6 +51,8 @@ addLayer("ar", {
 
         softcap1: new Decimal(0.25),
         softcap1Start: new Decimal("1e1000"), //defaults for normal layers
+        softcap2: new Decimal(0.1),
+        softcap2Start: new Decimal("1e15000"), //defaults for normal layers
         
         softcapFunc1: new Decimal(0.25),
         softcapFunc1Start: new Decimal("1e250"), //defaults for normal layers
@@ -97,8 +99,14 @@ addLayer("ar", {
         if (hasMilestone(layer, 6)) mult = mult.mul("1e6")
         if (hasUpgrade(layer, 216)) mult = mult.mul(upgradeEffect("f", 22))
 
+        layer = "ar"
+        if (hasChallenge(layer, 23)) mult = mult.mul("1e1000")
+
         layer = "d"
         if (player.d.points.gte(4)) mult = mult.mul("1e10")
+
+        layer = "sta"
+        if (hasUpgrade(layer, 11)) mult = mult.mul("1e1000")
         //exp 
         layer = "d"
         if (player.d.points.gte(1)) mult = mult.pow(1.05)
@@ -130,6 +138,13 @@ addLayer("ar", {
         if (getClickableState("sub", 1001)){
             if (getClickableState("sub", 41)) gain = gain.pow(0.01)
         }
+    
+        if (inChallenge("pb", 21)) gain = gain.pow(0.25)
+    
+        if (gain.gte(player[layer].softcap2Start)) gain = gain.pow(player[layer].softcap2).mul(new Decimal(player[layer].softcap2Start).pow(decimalOne.sub(player[layer].softcap2)))
+            
+        if (hasUpgrade("poly", 42)) gain = gain.mul("1e250")
+        if (hasAchievement("a", 97)) gain = gain.mul("1e1500")
             
 		gain = gain.times(tmp[layer].directMult)
 		return gain.floor().max(0);
@@ -320,7 +335,7 @@ addLayer("ar", {
         }
         if (hasUpgrade("poly", 14)) keptUpgrades.push(17)
 
-        for (const id of [101, 102, 103, 104, 105, 106, 107, 111, 112, 113, 114, 115, 116, 117]) {
+        for (const id of [101, 102, 103, 104, 105, 106, 107]) {
             if (hasUpgrade("ar", id)) {
                 keptUpgrades.push(id)
             }
@@ -350,13 +365,15 @@ addLayer("ar", {
         if (hasUpgrade("poly", 23)) keptChallenges.push(11, 12, 13)
         if (hasUpgrade("poly", 205)) keptChallenges.push(21)
         if (hasChallenge("ar", 22)) keptChallenges.push(22)
-        if (resettingLayer == "pf") keptChallenges = []
+        if (layers[resettingLayer].row > 4) keptChallenges = []
         if (hasUpgrade("pf", 114)) keptChallenges.push(11, 12, 13)
         if (hasMilestone("pb", 5)) keptChallenges.push(21, 22)
+        if (hasChallenge("ar", 23)) keptChallenges.push(23)
+        if (layers[resettingLayer].row > 5) keptChallenges = []
 
         let keptMilestones = []
         if (hasMilestone("ar", 16)) keptMilestones.push("16")
-        if (resettingLayer == "pf") keptMilestones = []
+        if (layers[resettingLayer].row > 4) keptMilestones = []
 
         let keptAC6 = player.ar.ac6
         // Stage 3, track which main features you want to keep - all upgrades, total points, specific toggles, etc.
@@ -528,12 +545,44 @@ addLayer("ar", {
                 ["display-text", function(){return `Inside AC6, you can generate AC6 Points, the gain of which is determined by a logarithm.`}],
                 ["display-text", function(){return `You can spend AC6 Points on upgrades that help normal or Roman progression.`}],
                 "blank",
+                ["display-text", function(){
+                    if (hasChallenge("ar", 23)) return `
+                    <span style="color: rgb(0, 204, 0);">You have suffered enough of this, player. Here are some rewards:<br>
+                    x1e25,000 Points<br>
+                    x1e10,000 Fundamentality and Numbers<br>
+                    ÷1e50,000 Core Booster cost<br>
+                    x1e1000 Addition, Addition Acceleration, and Operation Power<br>
+                    x1e200 Shapes<br>
+                    x2 Area<br>
+                    x1e10 Planetary Fragments<br>
+                    Automate and bulk-buy \"Rigged Roulette Table\" and Height<br>
+                    Improve the TCC effect</span>
+                    `
+
+                    let condition1color = "rgb(204,0,0)"
+                    if (hasMilestone("rn", 15)) condition1color = "rgb(0,204,0)"
+                    let condition2color = "rgb(204,0,0)"
+                    if (player.rn.points.gte("1e1800")) condition2color = "rgb(0,204,0)"
+                    let condition3color = "rgb(204,0,0)"
+                    if (player.rn.semis.gte("800")) condition3color = "rgb(0,204,0)"
+                    let condition4color = "rgb(204,0,0)"
+                    if (player.rn.challenges[11] >= 130) condition4color = "rgb(0,204,0)"
+                    if (hasMilestone("rn", 15) && inChallenge("ar", 23)) return `
+                    To beat AC6, you must meet the following:<br>
+                    <span style="color: ${condition1color};">15 Roman Essence milestones</span><br>
+                    <span style="color: ${condition2color};">1e1800 Roman Essence</span><br>
+                    <span style="color: ${condition3color};">800 Semis</span><br>
+                    <span style="color: ${condition4color};">Vinculum Tier 130</span><br>
+                    `
+                    else return `To see the requirements, progress through AC6!<br>(or enter the challenge if you're not done)`
+                }],
+                "blank",
                 ["display-text", function(){return `You have <h2 style="color: rgb(255,0,102); text-shadow: 0px 0px 10px rgb(255,0,102)">${format(player.ar.ac6)}</h2> AC6 Points`}],
                 ["display-text", function(){return `You are gaining +${format(player.ar.ac6Gain)} AC6 Points per second`}],
                 "blank",
                 "buyables",
                 "blank",
-                ["upgrades", [10, 11]]
+                ["upgrades", [10]]
             ],
             unlocked() {return hasMilestone("pb", 5)},
         },
@@ -791,7 +840,7 @@ addLayer("ar", {
         47: {
             title: "ADDITIONal Boost",
             description: "Accelerate Addition by x1e100.",
-            cost: new Decimal("1e14000"),
+            cost: new Decimal("1e12500"),
             unlocked() {return hasMilestone("pf", 9)},
         },
         
@@ -863,6 +912,15 @@ addLayer("ar", {
             currencyInternalName: "ac6",
             currencyLayer: "ar",
             unlocked() {return player.ar.buyables[11].gte(18)},
+        },
+        107: {
+            title: "Roman Rows",
+            description: "The second row of Number Core buyables is improved.",
+            cost: new Decimal("1e33"),
+            currencyDisplayName: "AC6 Points",
+            currencyInternalName: "ac6",
+            currencyLayer: "ar",
+            unlocked() {return player.ar.buyables[11].gte(21)},
         },
     },
 
@@ -1242,10 +1300,13 @@ addLayer("ar", {
         },
         23: {
             name: "Arithmetic Challenge 6",
-            challengeDescription: "<i>\"You travel to a completely different universe. Where are the standard Arabic numerals?\"</i><br><br>For a full explanation of this challenge, see the dedicated AC6 tab. This challenge is the ONLY one of its kind.",
-            goalDescription: "Have x points.",
-            rewardDescription: "see the tab",
-            canComplete: function() {return false},
+            fullDisplay() {
+                return `<i>"You travel to a completely different universe. Where are the standard Arabic numerals?"</i><br><br>For a full explanation of this challenge, including the goal, restrictions, and rewards, see the dedicated AC6 tab. This challenge is the ONLY one of its kind.`
+            },
+            canComplete: function() {
+                if (hasMilestone("rn", 15) && player.rn.points.gte("1e1800") && player.rn.semis.gte(800) && player.rn.challenges[11] >= 130) return true
+                return false
+            },
             unlocked() {return hasMilestone("pb", 5)},
             onEnter() {
                 player.poly.points = new Decimal(0)
@@ -1261,6 +1322,7 @@ addLayer("ar", {
             base() {return new Decimal("100")},
             exponentialBase() {
                 let init = new Decimal("40")
+                if (hasMilestone("rn", 13)) init = new Decimal(30)
                 return init
             },
             cost(x) {
@@ -1302,6 +1364,11 @@ addLayer("ar", {
                 let softcapStart = new Decimal("1e10")
 
                 if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+                
+                let softcap2 = new Decimal(0.25)
+                let softcap2Start = new Decimal("1e125")
+
+                if (effect.gte(softcap2Start)) effect = effect.pow(softcap2).mul(new Decimal(softcap2Start).pow(decimalOne.sub(softcap2))) //softcap
 
                 return effect
             },
@@ -1471,6 +1538,7 @@ addLayer("ar", {
         if (hasMilestone("poly", 2)) mult = mult.pow(1.01)
         if (hasMilestone("div", 2)) mult = mult.pow(1.05)
         if (hasUpgrade("mul", 71)) mult = mult.pow(1.05)
+        if (hasUpgrade("poly", 45)) mult = mult.pow(1.05)
             
         if (inChallenge("ar", 23)) mult = mult.pow(0.1)
 
@@ -1707,10 +1775,19 @@ addLayer("ar", {
         }
 
         mult = new Decimal(0.25)
+        if (inChallenge("pb", 31)) mult = new Decimal(0.05)
         player.ar.softcap1 = mult
         
         mult = new Decimal("1e1000")
+        if (inChallenge("pb", 31)) mult = new Decimal("1e100")
         player.ar.softcap1Start = mult
+
+        mult = new Decimal(0.1)
+        player.ar.softcap2 = mult
+        
+        mult = new Decimal("1e15000")
+        mult = mult.mul(tmp.pb.challenges[31].rewardEffect)
+        player.ar.softcap2Start = mult
 
         //AC6
         if (inChallenge("ar", 23) || hasAchievement("pf", 31)){
@@ -1718,6 +1795,9 @@ addLayer("ar", {
             if (player.points.gte("1e70000")){
                 mult = player.points.div("1e70000")
                 mult = mult.add(1).log(10)
+                //add
+                mult = mult.add(player.add.additionTypeAC6.pow(0.00275))
+
                 //ac6 point gain boost
                 if (inChallenge("ar", 23)){
                     if (hasUpgrade("rn", 23)) mult = mult.mul("1e6")
@@ -1726,12 +1806,18 @@ addLayer("ar", {
                 if (hasUpgrade("ar", 44)) mult = mult.mul(250)
                 if (hasAchievement("a", 77)) mult = mult.mul(player.poly.trianglesEffect2)
                 if (hasUpgrade("pf", 147)) mult = mult.mul(upgradeEffect("pf", 147))
+                if (hasMilestone("pb", 11)) mult = mult.mul(player.pb.e5)
+                if (hasUpgrade("poly", 36)) mult = mult.mul(upgradeEffect("poly", 36))
+                if (hasUpgrade("div", 35)) mult = mult.mul("1e15")
+                if (hasUpgrade("pb", 104)) mult = mult.mul(player.pb.tccEffect)
+                if (hasAchievement("a", 97)) mult = mult.mul(player.points.add(1).log(10).add(1))
 
                 //exp
                 if (inChallenge("ar", 23)){
                     if (hasUpgrade("rn", 26)) mult = mult.pow(1.1)
                     mult = mult.pow(player.rn.nullaExponent)
                 }
+                if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
                 player.ar.ac6Gain = mult
             }
@@ -1747,9 +1833,10 @@ addLayer("ar", {
                 return "cyan"
             }
         }
-        for (const id of [11, 12, 13, 21, 22, 23]) {
+        for (const id of [11, 12, 13, 21, 22]) {
             if (tmp.ar.challenges[id].canComplete && inChallenge(layer, id)) return "red"
         }
+        if (tmp.ar.challenges[23].canComplete && inChallenge(layer, 23)) return "rgb(153,0,0)"
         for (id in tmp[layer].upgrades){
             if (isPlainObject(layers[layer].upgrades[id])){
                 if (canAffordUpgrade(layer, id) && !hasUpgrade(layer, id) && tmp[layer].upgrades[id].unlocked){
@@ -1777,7 +1864,8 @@ addLayer("ar", {
     branches: [["add", 3], ["sub", 3], ["mul", 3], ["div", 3], ["d", 3], ["poly", 1]],
     tooltip() {
         let text = format(player.ar.points) + " Operation Power (+" + format(getResetGain("ar")) + " Operation Power on reset)"
-        if (player.ar.points.gte(player.ar.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.ar.softcap1Start)} - ^${format(player.ar.softcap1)}]`
+        if (player.ar.points.gte(player.ar.softcap2Start)) text += `<br>[SECOND SOFTCAP - ${format(player.ar.softcap2Start)} - ^${format(player.ar.softcap2)}]`
+        else if (player.ar.points.gte(player.ar.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.ar.softcap1Start)} - ^${format(player.ar.softcap1)}]`
         return text
     },
 })

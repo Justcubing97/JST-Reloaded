@@ -15,6 +15,8 @@ addLayer("div", {
 
         softcap1: new Decimal(0.25),
         softcap1Start: new Decimal("1e100"), //defaults for normal layers
+        softcap2: new Decimal(0.1),
+        softcap2Start: new Decimal("1e350"), //defaults for normal layers
     }},
     color: "rgb(255,153,255)",
 	nodeStyle() {
@@ -36,6 +38,14 @@ addLayer("div", {
         // Stage 2, track which specific subfeatures you want to keep, e.g. Upgrade 11, Challenge 32, Buyable 12
         let keptUpgrades = []
 
+        if (hasMilestone("pf", 19)){
+            for (const id of [31, 32, 33, 34, 35, 36, 37]) {
+                if (hasUpgrade("div", id)) {
+                    keptUpgrades.push(id)
+                }
+            }
+        }
+
         let keptBuyables = []
 
         let isInLD = getClickableState("div", 1001)
@@ -45,7 +55,7 @@ addLayer("div", {
         // Stage 3, track which main features you want to keep - all upgrades, total points, specific toggles, etc.
         let keep = ["points", "upgrades", "milestones", "buyables"];
 
-        if (resettingLayer == "pf"){
+        if (layers[resettingLayer].row > 4){
             keep = []
         }
 
@@ -56,6 +66,8 @@ addLayer("div", {
         setClickableState("div", 1001, isInLD)
         player.div.timeToNextBase = keptTTNB
         setClickableState("div", 11, keptDIV11State)
+        
+        player[this.layer].upgrades.push(...keptUpgrades)
     }, //THANK YOU ESCAPEE FROM THE TMT SERVER
     tabFormat: {
         "Main": {
@@ -81,6 +93,7 @@ addLayer("div", {
                 ["clickable", 1001],
                 "blank",
                 ["display-text", function(){if (player.div.gain.gte(player.div.softcap1Start) || player.div.points.gte(player.div.softcap1Start)) return `<span style="color: rgb(255,0,0);">Division softcap 1: ${format(player.div.softcap1Start)} - ^${format(player.div.softcap1)}</span>`}],
+                ["display-text", function(){if (player.div.gain.gte(player.div.softcap2Start) || player.div.points.gte(player.div.softcap2Start)) return `<span style="color: rgb(255,0,0);">Division softcap 2: ${format(player.div.softcap2Start)} - ^${format(player.div.softcap2)}</span>`}],
                 "blank",
                 "upgrades",
             ],
@@ -322,6 +335,96 @@ addLayer("div", {
             cost: new Decimal("1e50"),
             unlocked() {return hasUpgrade("cb", 15)},
         },
+        
+        31: {
+            title: "The Ancient Half",
+            effect() {
+                let base = player.div.points.add(1)
+                
+                base = base.pow(0.0002)
+                if (hasUpgrade("div", 37)) base = base.pow(1.5)
+
+                let softcap = new Decimal(0.5)
+                let softcapStart = new Decimal("100")
+
+                if (base.gte(softcapStart)) base = base.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to Semis"
+                return text
+            },
+            description: "Division boosts Semis.",
+            cost: new Decimal("1e700"),
+            unlocked() {return hasMilestone("pf", 19)},
+        },
+        32: {
+            title: "Mohs Scale Resistance",
+            effect() {
+                let base = player.div.points.add(1)
+                
+                base = base.pow(0.01)
+                if (hasUpgrade("div", 37)) base = base.pow(1.75)
+
+                let softcap = new Decimal(0.5)
+                let softcapStart = new Decimal("1e50")
+
+                if (base.gte(softcapStart)) base = base.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to resources"
+                return text
+            },
+            description: "Division boosts Expedition resources.",
+            cost: new Decimal("1e710"),
+            unlocked() {return hasMilestone("pf", 19)},
+        },
+        33: {
+            title: "Fractional Reduction Resistance",
+            description: "The effects of 1/12-5/12 are improved.",
+            cost: new Decimal("1e720"),
+            unlocked() {return hasMilestone("pf", 19)},
+        },
+        34: {
+            title: "WYSIWYSI",
+            description: "WHEN YOU SEE IT!!! x1e727 NUMBER CORES AFTER SOFTCAP!!!",
+            cost: new Decimal("7.27e727"),
+            unlocked() {return hasMilestone("pf", 19)},
+        },
+        35: {
+            title: "Dimensional Bonus",
+            description: "After the 6th Dimension, x1e15 RE and AC6 Points.",
+            cost: new Decimal("1e750"),
+            unlocked() {return hasMilestone("pf", 19)},
+        },
+        36: {
+            title: "Lucky Boosts",
+            effect() {
+                let base = player.div.points.add(1)
+                
+                base = base.log(7).div(10000).add(1)
+
+                let softcap = new Decimal(0.333)
+                let softcapStart = new Decimal("3")
+
+                if (base.gte(softcapStart)) base = base.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+                return base
+            },
+            effectDisplay() {
+                let text = "^" + format(upgradeEffect(this.layer, this.id)) + " to starts"
+                return text
+            },
+            description: "Delay the first two starts of the chance divisions based on Division.",
+            cost: new Decimal("7.777e777"),
+            unlocked() {return hasMilestone("pf", 19)},
+        },
+        37: {
+            title: "Varying Degrees of Improvements",
+            description: "Improve \"The Ancient Half\" and \"Mohs Scale Resistance\".",
+            cost: new Decimal("1e790"),
+            unlocked() {return hasMilestone("pf", 19)},
+        },
     },
 
     buyables: {
@@ -508,6 +611,41 @@ addLayer("div", {
             done() { return player.div.points.gte("1.413e273") },
             unlocked() { return hasMilestone(this.layer, this.id - 1)},
         },
+        17: {
+            requirementDescription: "17: 1e640 Division",
+            effectDescription: "The first Planetary Booster chance divider is now ÷25. Click the PB button every few ticks.",
+            done() { return player.div.points.gte("1e640") },
+            unlocked() { return hasMilestone(this.layer, this.id - 1)},
+        },
+        18: {
+            requirementDescription: "18: 1e888 Division",
+            effectDescription: "Improve the first Booster Challenge reward and the TCC effect.",
+            done() { return player.div.points.gte("1e888") },
+            unlocked() { return hasMilestone(this.layer, this.id - 1)},
+        },
+        19: {
+            requirementDescription: "19: 1e1200 Division",
+            effect(){
+                let base = player.div.points.add(1)
+
+                base = base.pow(0.75)
+
+                let softcap = new Decimal(0.1)
+                let softcapStart = new Decimal("1e10000")
+
+                if (base.gte(softcapStart)) base = base.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+                return base
+            },
+            effectDescription() { return "Unlock an effect of Squares. Division boosts Addition Acceleration. Currently: x" + format(milestoneEffect(this.layer, this.id)) + " to AA" },
+            done() { return player.div.points.gte("1e1200") },
+            unlocked() { return hasMilestone(this.layer, this.id - 1)},
+        },
+        20: {
+            requirementDescription: "20: 1e1600 Division",
+            effectDescription: "The final milestone of the Planetary layer. x1e20 PF after softcap.",
+            done() { return player.div.points.gte("1e1600") },
+            unlocked() { return hasMilestone(this.layer, this.id - 1)},
+        },
     },
 
     update(diff){
@@ -571,19 +709,27 @@ addLayer("div", {
             if (hasUpgrade("div", 26)) reduction = reduction.mul(upgradeEffect("div", 26))
             if (hasUpgrade("pf", 12)) reduction = reduction.mul(100)
             reduction = reduction.mul(buyableEffect("pf", 22)[1])
+            reduction = reduction.mul(tmp.pb.challenges[21].rewardEffect)
+            reduction = reduction.mul(tmp.pb.challenges[41].rewardEffect)
 
             reduction = reduction.pow(player.poly.pentagonsEffect1)
             if (player.d.points.gte(4)) reduction = reduction.pow(1.05)
             if (hasUpgrade("div", 25)) reduction = reduction.pow(1.25)
             if (player.poly.area.gte(6413318)) reduction = reduction.pow(player.poly.areaMeta3)
             if (player.d.points.gte(5)) reduction = reduction.pow(1.025)
+            if (player.d.points.gte(6)) reduction = reduction.pow(1.01)
+            if (hasUpgrade("poly", 45)) reduction = reduction.pow(1.05)
+
+            if (inChallenge("pb", 41)) reduction = reduction.pow(0.1)
 
             mult = mult.mul(reduction)
 
             let layer = "div"
             if (mult.gte(player[layer].softcap1Start)) mult = mult.pow(player[layer].softcap1).mul(new Decimal(player[layer].softcap1Start).pow(decimalOne.sub(player[layer].softcap1)))
+            if (mult.gte(player[layer].softcap2Start)) mult = mult.pow(player[layer].softcap2).mul(new Decimal(player[layer].softcap2Start).pow(decimalOne.sub(player[layer].softcap2)))
 
             player.div.gain = mult
+            if (inChallenge("pb", 21)) player.div.gain = new Decimal(0)
             if (getClickableState("pf", 114)) player.div.gain = new Decimal(0)
 
             player.div.nextAt = new Decimal(player.div.timeToNextBase).mul(player.div.timeMultiplier.pow(player.div.gain.div(reduction)))
@@ -618,6 +764,21 @@ addLayer("div", {
                 if (!hasUpgrade(layer, id) && canAffordUpgrade(layer, id) && tmp[layer].upgrades[id].unlocked) buyUpgrade(layer, id)
             }
         }
+
+        //softcap
+        mult = new Decimal(0.25)
+        if (hasMilestone("pf", 18)) mult = new Decimal(0.5)
+        player.div.softcap1 = mult
+        
+        mult = new Decimal("1e100")
+        player.div.softcap1Start = mult
+        
+        mult = new Decimal(0.1)
+        if (hasMilestone("pf", 18)) mult = new Decimal(0.5)
+        player.div.softcap2 = mult
+        
+        mult = new Decimal("1e350")
+        player.div.softcap2Start = mult
     },
 
     glowColor() {
@@ -650,6 +811,7 @@ addLayer("div", {
     },
 
     tooltip() {
+        if (inChallenge("pb", 21)) return "No Division - in \"NO OPERATIONS AT ALL\""
         if (getClickableState("pf", 114)) return "No Division - prepared PC4"
         if (hasUpgrade("pf", 143)) return format(player.div.points) + " Division (+" + format(player.div.gain) + " Division/s)"
         else if (getClickableState(this.layer, 1001)) return format(player.div.points) + " Division (+" + format(player.div.gain) + " Division on reset)"

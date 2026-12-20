@@ -17,12 +17,15 @@ addLayer("add", {
         additionTypePrim: new Decimal(0),
         additionTypeNC: new Decimal(0),
         additionTypeArith: new Decimal(0),
+        additionTypeAC6: new Decimal(0),
         
         additionTypeLimit: new Decimal(0),
         acceleration: new Decimal(1),
 
         softcap1: new Decimal(0.25),
         softcap1Start: new Decimal("1e1000"), //defaults for normal layers
+        softcap2: new Decimal(0.1),
+        softcap2Start: new Decimal("1e10000"), //defaults for normal layers
     }},
     color: "rgb(255,153,255)",
 	nodeStyle() {
@@ -31,6 +34,7 @@ addLayer("add", {
 		return style;
 	},
     requires() {
+        if (inChallenge("pb", 21)) return new Decimal.tetrate(10, "1e308")
         if (getClickableState("pf", 124)) return new Decimal.tetrate(10, "1e308")
         return new Decimal("1e70")
     }, // Can be a function that takes requirement increases into account
@@ -52,6 +56,8 @@ addLayer("add", {
             if (getClickableState("sub", 1001) && getClickableState("sub", 42)) mult = mult.div(player.ar.effectFV3)
             else mult = mult.mul(player.ar.effectFV3)
         }
+
+        if (hasChallenge(layer, 23)) mult = mult.mul("1e1000")
             
         layer = "sub"
         mult = mult.mul(buyableEffect(layer, 11))
@@ -65,6 +71,7 @@ addLayer("add", {
         //exp 
         layer = "d"
         if (player.d.points.gte(5)) mult = mult.pow(1.025)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         layer = "poly"
         mult = mult.pow(player.poly.pentagonsEffect1)
@@ -84,7 +91,10 @@ addLayer("add", {
         if (gain.gte(player[layer].softcap1Start)) gain = gain.pow(player[layer].softcap1).mul(new Decimal(player[layer].softcap1Start).pow(decimalOne.sub(player[layer].softcap1)))
         //put after first softcap things after this line
             
-		gain = gain.times(tmp[layer].directMult)
+        if (gain.gte(player[layer].softcap2Start)) gain = gain.pow(player[layer].softcap2).mul(new Decimal(player[layer].softcap2Start).pow(decimalOne.sub(player[layer].softcap2)))
+            
+        if (hasAchievement("a", 97)) gain = gain.mul("1e1500")
+
 		return gain.floor().max(0);
     },
     prestigeButtonText() {return "Press this button to initiate the layer. (REQ: 1e70 OP)"},
@@ -110,12 +120,13 @@ addLayer("add", {
         let keptTypePoint = player.add.additionTypePoint
         let keptTypeNC = player.add.additionTypeNC
         let keptTypeArith = player.add.additionTypeArith
+        let keptTypeAC6 = player.add.additionTypeAC6
 
         // Stage 3, track which main features you want to keep - all upgrades, total points, specific toggles, etc.
         let keep = ["best", "buyables"];
         
 
-        if (resettingLayer == "poly" || resettingLayer == "pf"){
+        if (resettingLayer == "poly" || layers[resettingLayer].row > 4){
             keep = []
             keptTypeFunda = new Decimal(0)
             keptTypePrim = new Decimal(0)
@@ -132,6 +143,7 @@ addLayer("add", {
         player.add.additionTypePoint = Decimal.min(keptTypePoint.div(10), player.add.additionTypeLimit)
         player.add.additionTypeNC = Decimal.min(keptTypeNC.div(10), player.add.additionTypeLimit)
         player.add.additionTypeArith = Decimal.min(keptTypeArith.div(10), player.add.additionTypeLimit)
+        player.add.additionTypeAC6 = Decimal.min(keptTypeAC6.div(10), player.add.additionTypeAC6)
     }, //THANK YOU ESCAPEE FROM THE TMT SERVER
     onPrestige() {player.add.initiated = true},
     tabFormat: {
@@ -170,6 +182,8 @@ addLayer("add", {
                 ["row", [["bar", "addNCBar"], ["blank", "8px", "8px"], ["clickable", 24]]],
                 "blank",
                 ["row", [["bar", "addArithBar"], ["blank", "8px", "8px"], ["clickable", 25]]],
+                "blank",
+                ["row", [["bar", "addAC6Bar"], ["blank", "8px", "8px"], ["clickable", 26]]],
             ],
         },
         "Buyable": {
@@ -223,6 +237,11 @@ addLayer("add", {
         if (type == "ar"){
             if (takenAmount.add(player.add.additionTypeArith).gte(player.add.additionTypeLimit)) player.add.additionTypeArith = player.add.additionTypeLimit
             else player.add.additionTypeArith = player.add.additionTypeArith.add(takenAmount)
+        }
+        
+        if (type == "ac6"){
+            if (takenAmount.add(player.add.additionTypeAC6).gte(player.add.additionTypeLimit)) player.add.additionTypeAC6 = player.add.additionTypeLimit
+            else player.add.additionTypeAC6 = player.add.additionTypeAC6.add(takenAmount)
         }
     },
     
@@ -353,6 +372,22 @@ addLayer("add", {
                 }
             },
             unlocked() {return hasUpgrade("poly", 215)},
+        },
+        
+        26: {
+            title: "Convert to Type-AC6",
+            canClick() {return true},
+            onClick() {
+                tmp.add.convertTo_ADD("ac6")
+            },
+            style() {
+                return {
+                    "background": "rgb(255,0,102)",
+                    "width": "120px",
+                    "height": "80px",
+                }
+            },
+            unlocked() {return hasUpgrade("rn", 44)},
         },
     },
 
@@ -496,6 +531,34 @@ addLayer("add", {
             },
             unlocked() {return hasUpgrade("poly", 215)},
         },
+        addAC6Bar: {
+            direction: RIGHT,
+            width: 500,
+            height: 75,
+            display() {
+                let text = `Type-AC6 Addition: ${format(player.add.additionTypeAC6)}/${format(player.add.additionTypeLimit)}.`
+                return text
+            },
+            progress() {
+                let prog = player.add.additionTypeAC6.add(1).log(10).div(player.add.additionTypeLimit.add(1).log(10))
+                
+                return prog
+            },
+            fillStyle() {
+                if (player.add.additionTypeAC6.gte(player.add.additionTypeLimit)) return {"background-color": "rgb(255, 128, 160)",}
+                return {"background-color": "rgb(255,0,102)",}
+            },
+            style() {
+                return {
+                    "color": "black",
+                    "text-shadow": "0px 0px 5px rgb(0,0,0)",
+                } 
+            },
+            baseStyle() {
+                return {"background-color": "rgb(102,51,204)",}
+            },
+            unlocked() {return hasUpgrade("rn", 44)},
+        },
     },
 
     buyables: {
@@ -545,6 +608,11 @@ addLayer("add", {
                 let softcapStart = new Decimal("1e10")
 
                 if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+                
+                let softcap2 = new Decimal(0.1)
+                let softcap2Start = new Decimal("1e1500")
+
+                if (effect.gte(softcap2Start)) effect = effect.pow(softcap2).mul(new Decimal(softcap2Start).pow(decimalOne.sub(softcap2))) //softcap
 
                 return effect
             },
@@ -596,7 +664,7 @@ addLayer("add", {
         if (hasMilestone("poly", 2)) mult = mult.pow(1.01)
 
         if (inChallenge("poly", 11)) mult = new Decimal("1e50")
-        player.add.additionTypeLimit = mult
+        player.add.additionTypeLimit = Decimal.min(mult, "1e50000")
 
         //automation
         let automationBoolean = false
@@ -620,6 +688,7 @@ addLayer("add", {
         if (hasMilestone("poly", 6) || hasUpgrade("pf", 111)) tmp.add.convertTo_ADD("poi")
         if (hasMilestone("poly", 16) || hasUpgrade("pf", 111)) tmp.add.convertTo_ADD("nc")
         if (hasMilestone("poly", 16) || hasUpgrade("pf", 111)) tmp.add.convertTo_ADD("ar")
+        if (hasMilestone("pf", 23)) tmp.add.convertTo_ADD("ac6")
 
         mult = new Decimal(0.25)
         player.add.softcap1 = mult
@@ -638,8 +707,20 @@ addLayer("add", {
         if (hasUpgrade("ar", 44)) mult = mult.mul(player.ar.ac6)
         if (hasAchievement("a", 81)) mult = mult.mul(player.sub.negativity.pow(0.25))
         if (hasUpgrade("ar", 47)) mult = mult.mul("1e100")
+        mult = mult.mul(tmp.pb.challenges[21].rewardEffect)
+        if (hasMilestone("pf", 16)) mult = mult.mul("1e100")
+        if (hasAchievement("pf", 32)) mult = mult.mul("1e250")
+        if (hasUpgrade("pb", 101)) mult = mult.mul("1e1000")
+        if (hasMilestone("pf", 22)) mult = mult.mul(milestoneEffect("pf", 22))
+        if (hasChallenge("ar", 23)) mult = mult.mul("1e1000")
+        if (hasUpgrade("pb", 107)) mult = mult.mul(buyableEffect("nc", 21))
+        if (hasMilestone("div", 19)) mult = mult.mul(milestoneEffect("div", 19))
             
         if (player.poly.area.gte(6413318)) mult = mult.pow(player.poly.areaMeta3)
+        if (hasUpgrade("pf", 33)) mult = mult.pow(1.05)
+        if (hasAchievement("pf", 32)) mult = mult.pow(1.25)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
+        if (hasUpgrade("poly", 45)) mult = mult.pow(1.05)
         
         player.add.acceleration = mult
     },
@@ -665,9 +746,11 @@ addLayer("add", {
     },
 
     tooltip() {
+        if (inChallenge("pb", 21)) return "No Addition - in \"NO OPERATIONS AT ALL\""
         if (getClickableState("pf", 124)) return "No Addition - prepared PC10"
         let text = format(player.add.points) + " Addition (+" + format(getResetGain("add")) + " Addition/s)"
-        if (player.add.points.gte(player.add.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.add.softcap1Start)} - ^${format(player.add.softcap1)}]`
+        if (player.add.points.gte(player.add.softcap2Start)) text += `<br>[SECOND SOFTCAP - ${format(player.add.softcap2Start)} - ^${format(player.add.softcap2)}]`
+        else if (player.add.points.gte(player.add.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.add.softcap1Start)} - ^${format(player.add.softcap1)}]`
         return text
     },
 })

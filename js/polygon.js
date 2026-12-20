@@ -16,6 +16,7 @@ addLayer("poly", {
 
         polyLength: new Decimal(1),
         polyWidth: new Decimal(1),
+        polyHeight: new Decimal(1),
         area: new Decimal(1),
 
         areaEffect1: new Decimal(0),
@@ -38,6 +39,7 @@ addLayer("poly", {
         trianglesEffect2: new Decimal(1),
 
         squaresEffect1: new Decimal(1),
+        squaresEffect2: new Decimal(1),
 
         pentagonsEffect1: new Decimal(1),
 
@@ -55,6 +57,17 @@ addLayer("poly", {
 
         softcap1CS: new Decimal(0.25),
         softcap1StartCS: new Decimal("1e250"), //defaults for normal layers
+        softcap2CS: new Decimal(0.1),
+        softcap2StartCS: new Decimal("1e800"), //defaults for normal layers
+        
+        softcap1VC: new Decimal(0.33333),
+        softcap1StartVC: new Decimal("1e40000"), //defaults for normal layers
+        
+        softcap2VC: new Decimal(0.2),
+        softcap2StartVC: new Decimal("1e300000"), //defaults for normal layers
+        
+        softcap3VC: new Decimal(0.2),
+        softcap3StartVC: new Decimal("1e600000"), //defaults for normal layers
     }},
     color: "rgb(51,51,255)",
     requires: new Decimal("1e180"), // Can be a function that takes requirement increases into account
@@ -70,6 +83,9 @@ addLayer("poly", {
         //mul
         layer = "nc"
         mult = mult.mul(buyableEffect(layer, 13))
+
+        layer = "ar"
+        if (hasChallenge(layer, 23)) mult = mult.mul("1e200")
         
         layer = "poly"
         if (hasUpgrade(layer, 26)) mult = mult.mul(upgradeEffect(layer, 26)[1])
@@ -85,6 +101,7 @@ addLayer("poly", {
         
         layer = "d"
         if (player.d.points.gte(5)) mult = mult.pow(1.025)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         layer = "div"
         if (hasUpgrade(layer, 14)) mult = mult.pow(1.1)
@@ -94,6 +111,10 @@ addLayer("poly", {
             if (hasMilestone(layer, 2)) mult = mult.pow(1.25)
             if (hasUpgrade(layer, 26)) mult = mult.pow(1.1)
         }
+    
+        layer = "pf"
+        if (hasUpgrade(layer, 31)) mult = mult.pow(1.05)
+        if (hasMilestone(layer, 18)) mult = mult.pow(1.05)
         //other hypers
         //time dilations/chals
         
@@ -109,10 +130,39 @@ addLayer("poly", {
 
         if (gain.gte(player[layer].softcap1Start)) gain = gain.pow(player[layer].softcap1).mul(new Decimal(player[layer].softcap1Start).pow(decimalOne.sub(player[layer].softcap1)))
         //put after first softcap things after this line
-        if (hasUpgrade("pf", 126)) gain = gain.pow(upgradeEffect("pf", 126))
-
+    //muls
         if (inChallenge("ar", 23)){
             if (hasMilestone("rn", 3)) gain = gain.mul(milestoneEffect("rn", 3))
+        }
+        if (hasUpgrade("poly", 43)) gain = gain.mul(upgradeEffect("poly", 43))
+        if (hasUpgrade("poly", 47)) gain = gain.mul("1e1000")
+
+        //pows
+        if (hasUpgrade("pf", 126)) gain = gain.pow(upgradeEffect("pf", 126))
+        
+        //sdsdf
+        if (inChallenge("pb", 11)) gain = gain.pow(0.5)
+
+        //bc things
+        if (hasMilestone("pf", 19)){
+            if (inChallenge("pb", 11)) gain = gain.mul("1e10")
+            else if (inChallenge("pb", 21)) gain = gain.mul("1e10")
+            else if (inChallenge("pb", 31)) gain = gain.mul("1e10")
+            else if (inChallenge("pb", 41)) gain = gain.mul("1e10")
+        }
+    
+        if (hasUpgrade("poly", 44)){
+            if (inChallenge("pb", 11)) gain = gain.mul("1e100")
+            else if (inChallenge("pb", 21)) gain = gain.mul("1e100")
+            else if (inChallenge("pb", 31)) gain = gain.mul("1e100")
+            else if (inChallenge("pb", 41)) gain = gain.mul("1e100")
+        }
+    
+        if (hasMilestone("pf", 23)){
+            if (inChallenge("pb", 11)) gain = gain.mul("1e150")
+            else if (inChallenge("pb", 21)) gain = gain.mul("1e150")
+            else if (inChallenge("pb", 31)) gain = gain.mul("1e150")
+            else if (inChallenge("pb", 41)) gain = gain.mul("1e150")
         }
             
 		gain = gain.times(tmp[layer].directMult)
@@ -145,8 +195,17 @@ addLayer("poly", {
                 }
             }
         }
+        
+        if (hasMilestone("pf", 20)){
+            for (const id of [41, 42, 43, 44, 45, 46, 47]) {
+                if (hasUpgrade("poly", id)) {
+                    keptUpgrades.push(id)
+                }
+            }
+        }
 
         let keptBuyables = []
+        if (getBuyableAmount("poly", 103).gte(1)) keptBuyables.push(getBuyableAmount("poly", 103))
 
         let keptMilestones = []
         if (hasMilestone("poly", 18)) keptMilestones.push("18")
@@ -154,8 +213,11 @@ addLayer("poly", {
         let keptPOLY1001State = getClickableState("poly", 1001)
         let keptConstFocus = player.poly.focus
 
+        let keptHeight = player.poly.polyHeight
+
         let sacrificeKept = 0
         if (hasMilestone("pf", 9)) sacrificeKept = 10
+        if (hasUpgrade("pf", 34)) sacrificeKept = 20
         if (
             getClickableState("pf", 111) ||
             getClickableState("pf", 112) ||
@@ -177,9 +239,10 @@ addLayer("poly", {
         player.poly.focus = keptConstFocus
         player.poly.milestones.push(...keptMilestones)
 
-        if (hasMilestone("pf", 9)) player.poly.challenges[11] = sacrificeKept
+        if (hasMilestone("pf", 9) && !inChallenge("pb", 11)) player.poly.challenges[11] = sacrificeKept
         
         player[this.layer].upgrades.push(...keptUpgrades)
+        if (keptBuyables[0] != undefined) player.poly.buyables[103] = keptBuyables[0]
     }, //THANK YOU ESCAPEE FROM THE TMT SERVER
     tabFormat: {
         "Main": {
@@ -190,7 +253,7 @@ addLayer("poly", {
                 ["display-text", function(){return `You have ${format(player.ar.points)} Operation Power.`}],
                 ["display-text", function(){return `You have Polygon resetted ${formatWhole(player.poly.resets)} times.`}],
                 "blank",
-                ["upgrades", [1, 2, 3]],
+                ["upgrades", [1, 2, 3, 4]],
             ],
         },
         "Vertices/Edges": {
@@ -203,8 +266,12 @@ addLayer("poly", {
                 "blank",
                 ["display-text", function(){return `You have <h2 style="color: rgb(102,153,255); text-shadow: 0px 0px 10px rgb(102,153,255)">${format(player.poly.vertices)}/${format(player.poly.vertCap)}</h2> Vertices (no short form)`}],
                 ["display-text", function(){
+                    let text = ``
                     if (getClickableState("pf", 123)) return `You can't gain Vertices because you prepared PC8.`
-                    return `You are gaining ${format(player.poly.vertGain)} Vertices per second.`
+                    if (player.poly.vertCap.gte(player.poly.softcap1StartVC)) text = `<br><span style="color: rgb(255,0,0);">The Vertex cap is diluted by ^${format(player.poly.softcap1VC)} at ${format(player.poly.softcap1StartVC)}</span>`
+                    if (player.poly.vertCap.gte(player.poly.softcap2StartVC)) text += `<br><span style="color: rgb(255,0,0);">The Vertex cap is diluted again by ^${format(player.poly.softcap2VC)} at ${format(player.poly.softcap2StartVC)}</span>`
+                    if (player.poly.vertCap.gte(player.poly.softcap3StartVC)) text += `<br><span style="color: rgb(255,0,0);">The Vertex cap is diluted yet again by ^${format(player.poly.softcap3VC)} at ${format(player.poly.softcap3StartVC)}</span>`
+                    return `You are gaining ${format(player.poly.vertGain)} Vertices per second.${text}`
                 }],
                 "blank",
                 ["buyables", [1]],
@@ -235,15 +302,22 @@ addLayer("poly", {
                 ["display-text", function(){return `You have ${format(player.ar.points)} Operation Power.`}],
                 ["display-text", function(){return `You have Polygon resetted ${formatWhole(player.poly.resets)} times.`}],
                 "blank",
-                ["display-text", function(){return `Your rectangle is <h2 style="color: rgb(204,102,204); text-shadow: 0px 0px 10px rgb(204,102,204)">${format(player.poly.polyLength)}</h2> units long (Length) and <h2 style="color: rgb(255,102,153); text-shadow: 0px 0px 10px rgb(255,102,153)">${format(player.poly.polyWidth)}</h2> units wide (Width)`}],
+                ["display-text", function(){
+                    if (hasUpgrade("poly", 34)) return `Your rectangular prism is <h2 style="color: rgb(204,102,204); text-shadow: 0px 0px 10px rgb(204,102,204)">${format(player.poly.polyLength)}</h2> units long (Length) and <h2 style="color: rgb(255,102,153); text-shadow: 0px 0px 10px rgb(255,102,153)">${format(player.poly.polyWidth)}</h2> units wide (Width)`
+                    return `Your rectangle is <h2 style="color: rgb(204,102,204); text-shadow: 0px 0px 10px rgb(204,102,204)">${format(player.poly.polyLength)}</h2> units long (Length) and <h2 style="color: rgb(255,102,153); text-shadow: 0px 0px 10px rgb(255,102,153)">${format(player.poly.polyWidth)}</h2> units wide (Width)`
+                }],
+                ["display-text", function(){if (hasUpgrade("poly", 34)) return `The height of your rectangular prism is <h2 style="color: rgb(204,153,255); text-shadow: 0px 0px 10px rgb(204,153,255)">${format(player.poly.polyHeight)}</h2> units high (Height)`}],
                 "blank",
                 ["buyables", [10]],
                 "blank",
-                ["display-text", function(){return `Your rectangle has an Area of <h2 style="color: rgb(153,51,153); text-shadow: 0px 0px 10px rgb(153,51,153)">${format(player.poly.area)}</h2> units squared`}],
+                ["display-text", function(){
+                    if (hasUpgrade("poly", 34)) return `Your rectangular prism has a volume (Area) of <h2 style="color: rgb(153,51,153); text-shadow: 0px 0px 10px rgb(153,51,153)">${format(player.poly.area)}</h2> units cubed`
+                    return `Your rectangle has an Area of <h2 style="color: rgb(153,51,153); text-shadow: 0px 0px 10px rgb(153,51,153)">${format(player.poly.area)}</h2> units squared`
+                }],
                 ["display-text", function(){if (getClickableState("pf", 123)) return `You can't gain Length, Width, nor Area because you prepared PC8.`}],
                 ["display-text", function(){return `Area adds +${format(player.poly.areaEffect1)} to Vertex and Number Core buyables`}],
                 ["display-text", function(){
-                    if (player.poly.area.gte(140)) return `Area divides NC buyable and Division time by ÷${format(player.poly.areaEffect2)}`
+                    if (player.poly.area.gte(140)) return `Area divides NC buyable cost and Division time by ÷${format(player.poly.areaEffect2)}`
                     return `Unlocked at 140.000 Area`
                 }],
                 ["display-text", function(){
@@ -295,6 +369,7 @@ addLayer("poly", {
                 ["display-text", `<i>Triangles, Squares, Pentagons, and Hexagons are collectively called Constructor Shapes (CS).</i>`],
                 "blank",
                 ["display-text", function(){if (player.poly.triangles.gte(player.poly.softcap1StartCS) || player.poly.squares.gte(player.poly.softcap1StartCS) || player.poly.pentagons.gte(player.poly.softcap1StartCS) || player.poly.hexagons.gte(player.poly.softcap1StartCS)) return `<span style="color: rgb(255,0,0);">CS softcap 1: ${format(player.poly.softcap1StartCS)} - ^${format(player.poly.softcap1CS)}</span>`}],
+                ["display-text", function(){if (player.poly.triangles.gte(player.poly.softcap2StartCS) || player.poly.squares.gte(player.poly.softcap2StartCS) || player.poly.pentagons.gte(player.poly.softcap2StartCS) || player.poly.hexagons.gte(player.poly.softcap2StartCS)) return `<span style="color: rgb(255,0,0);">CS softcap 2: ${format(player.poly.softcap2StartCS)} - ^${format(player.poly.softcap2CS)}</span>`}],
                 "blank",
                 ["display-text", function(){return `You have <h2 style="color: rgb(51,0,153); text-shadow: 0px 0px 10px rgb(51,0,153)">${format(player.poly.triangles)}</h2> Triangles`}],
                 ["display-text", function(){return `Triangles divide the cost of Primitive and Number Core buyables by ÷${format(player.poly.trianglesEffect1)}`}],
@@ -302,6 +377,7 @@ addLayer("poly", {
                 "blank",
                 ["display-text", function(){return `You have <h2 style="color: rgb(51,0,153); text-shadow: 0px 0px 10px rgb(51,0,153)">${format(player.poly.squares)}</h2> Squares`}],
                 ["display-text", function(){return `Squares multiply FV, PV, EP, all Ineqs., and Functions by x${format(player.poly.squaresEffect1)}`}],
+                ["display-text", function(){if (hasMilestone("div", 19)) return `Squares multiply Planetary Fragments by x${format(player.poly.squaresEffect2)}`}],
                 "blank",
                 ["display-text", function(){return `You have <h2 style="color: rgb(51,0,153); text-shadow: 0px 0px 10px rgb(51,0,153)">${format(player.poly.pentagons)}</h2> Pentagons`}],
                 ["display-text", function(){return `Pentagons raise Addition, Subtraction, Multiplication, and Division by ^${format(player.poly.pentagonsEffect1)}`}],
@@ -316,6 +392,7 @@ addLayer("poly", {
         },
     },
     findConstructorShapesMult_POLY(type){
+        if (inChallenge("pb", 11)) return new Decimal(0)
         let mult = new Decimal(1)
 
         //global mults
@@ -354,9 +431,13 @@ addLayer("poly", {
             if (hasMilestone("ar", 18)) mult = mult.pow(1.05)
             if (hasUpgrade("cb", 17)) mult = mult.pow(1.15)
             if (hasUpgrade("pf", 115)) mult = mult.pow(upgradeEffect("pf", 115))
+            mult = mult.pow(tmp.pb.challenges[11].rewardEffect)
         }
 
         if (mult.gte(player.poly.softcap1StartCS)) mult = mult.pow(player.poly.softcap1CS).mul(new Decimal(player.poly.softcap1StartCS).pow(decimalOne.sub(player.poly.softcap1CS)))
+        if (mult.gte(player.poly.softcap2StartCS)) mult = mult.pow(player.poly.softcap2CS).mul(new Decimal(player.poly.softcap2StartCS).pow(decimalOne.sub(player.poly.softcap2CS)))
+            
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         return mult
     },
@@ -529,6 +610,111 @@ addLayer("poly", {
             description: "Functions boost the power of Saturn generators.",
             cost: new Decimal("1e2080"),
             unlocked() { return hasMilestone("pf", 12) },
+        },
+        33: {
+            title: "Another Level",
+            description: "x2,222 Ametrine and PF.",
+            cost: new Decimal("1e2180"),
+            unlocked() { return hasMilestone("pf", 12) },
+        },
+        34: {
+            title: "Triply Independent",
+            description: "Unlock Height.",
+            cost: new Decimal("1e2400"),
+            unlocked() { return hasMilestone("pf", 12) },
+        },
+        35: {
+            title: "Limitless Intentions",
+            description: "The first softcaps of Points and Shapes is now ^0.3.",
+            cost: new Decimal("1e2500"),
+            unlocked() { return hasMilestone("pf", 12) },
+        },
+        36: {
+            title: "AC6 Polygons",
+            effect() {
+                let base = player.poly.points.add(1)
+                
+                base = base.pow(0.0033)
+
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to AC6 Points"
+                return text
+            },
+            description: "Shapes boost AC6 Points.",
+            cost: new Decimal("1e2750"),
+            unlocked() { return hasMilestone("pf", 12) },
+        },
+        37: {
+            title: "Total Chaotic Control (TCC)",
+            description: "The TCC effect is improved, and it boosts RE.",
+            cost: new Decimal("1e2840"),
+            unlocked() { return hasMilestone("pf", 12) },
+        },
+        41: {
+            title: "Thicker Than Paper",
+            description: "\"Timewall Bypass\" now affects the Height cost at an increased rate.",
+            cost: new Decimal("1e3120"),
+            unlocked() { return hasMilestone("pf", 20) },
+        },
+        42: {
+            title: "Yet Another Level",
+            description: "^1.05 rare resources (Diamond-Ametrine) and x1e250 Operation Power after second softcap.",
+            cost: new Decimal("1e3333"),
+            unlocked() { return hasMilestone("pf", 20) },
+        },
+        43: {
+            title: "Edgier Upgrade",
+            effect() {
+                let base = player.poly.edges.add(1)
+                
+                base = base.pow(0.006)
+
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to Shapes"
+                return text
+            },
+            description: "Edges boost Shapes after softcap.",
+            cost: new Decimal("1e3800"),
+            unlocked() { return hasMilestone("pf", 20) },
+        },
+        44: {
+            title: "Parameter Scope",
+            description: "Within any Booster Challenge, x1e100 Shapes after softcap after exponents.",
+            cost: new Decimal("1e4545"),
+            unlocked() { return hasMilestone("pf", 20) },
+        },
+        45: {
+            title: "Quixponent",
+            description: "^1.05 Number Cores, Addition Acceleration, Division, Functions, and Planetary Fragments.",
+            cost: new Decimal("1e7100"),
+            unlocked() { return hasMilestone("pf", 20) },
+        },
+        46: {
+            title: "Experience the Horizon",
+            effect() {
+                let base = player.points.add(1)
+                
+                base = base.log(1.05).add(1).pow(25)
+
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to starts"
+                return text
+            },
+            description: "Points delay the PP and PG softcap starts.",
+            cost: new Decimal("1e11000"),
+            unlocked() { return hasMilestone("pf", 20) },
+        },
+        47: {
+            title: "Aegleseeker",
+            description: "x1e1000 Shapes after first softcap.",
+            cost: new Decimal("1e16790"),
+            unlocked() { return hasMilestone("pf", 20) },
         },
 
         101: {
@@ -770,7 +956,7 @@ addLayer("poly", {
                 let softcapStart = new Decimal("1e20")
 
                 if (base.gte(softcapStart)) base = base.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
-                return base
+                return Decimal.min("1e1250", base)
             },
             effectDisplay() {
                 let text = "+" + format(upgradeEffect(this.layer, this.id)) + " to Addition type Base"
@@ -1321,6 +1507,87 @@ addLayer("poly", {
                 }
             },
         },
+        103: {
+            base() {return new Decimal("1e2400")},
+            exponentialBase() {
+                let init = new Decimal("1e80")
+                return init
+            },
+            cost(x) {
+                let base = tmp[this.layer].buyables[this.id].base
+                let expbase = tmp[this.layer].buyables[this.id].exponentialBase
+                let multi = new Decimal(expbase).pow(x)
+
+                let final = base.mul(multi)
+                if (hasUpgrade("poly", 41)) final = final.div(buyableEffect("div", 11).pow(1.25))
+
+                return final //if you add anything to the cost formula, make sure to update the buymax()!
+                //do this by using the reciprocoal function, and right after let timesBought
+                //also, after the line after initializing totalCost, use it with same function
+            },
+            title: "Increase Height",
+            display() {
+                return "Add +" + format(tmp[this.layer].buyables[this.id].effectBase) + " to Height per purchase." + "\n" + "Bought: " + getBuyableAmount(this.layer, this.id) + "\n" + "Cost: " + format(this.cost()) + "\n" + "Effect: +" + format(this.effect())
+            },
+            canAfford() { return player[this.layer].points.gte(this.cost()) },
+            buy() {
+                if (hasChallenge("ar", 23)){
+                    let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
+                    let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
+                } else {
+                    player[this.layer].points = player[this.layer].points.sub(this.cost())
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                }
+            },
+            effectBase() {
+                let base = new Decimal(1)
+                if (hasMilestone("pb", 17)) base = base.add(0.1)
+                return base
+            },
+            effect(x) {
+                let amt = x
+                let base = tmp[this.layer].buyables[this.id].effectBase
+
+                let effect = base.mul(amt)
+                
+                let softcap = new Decimal(0.75)
+                let softcapStart = new Decimal("1e10")
+
+                if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+
+                return effect
+            },
+            unlocked() {return hasUpgrade("poly", 34)},
+            buyMax() {
+                let timesBought = player[this.layer].points
+                //insert cost effects here
+                if (hasUpgrade("poly", 41)) timesBought = timesBought.mul(buyableEffect("div", 11).pow(1.25))
+
+                timesBought = timesBought.mul(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].base)
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+                timesBought = timesBought.add(1).log(tmp[this.layer].buyables[this.id].exponentialBase)
+                timesBought = timesBought.floor()
+
+                let totalCost = tmp[this.layer].buyables[this.id].base
+                totalCost = totalCost.mul(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+
+                //insert cost effects here
+                if (hasUpgrade("poly", 41)) totalCost = totalCost.div(buyableEffect("div", 11).pow(1.25))
+
+                let polynomial = new Decimal(tmp[this.layer].buyables[this.id].exponentialBase)
+                polynomial = polynomial.pow(timesBought).sub(1)
+                polynomial = polynomial.div(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                totalCost = totalCost.mul(polynomial)
+                return [totalCost, timesBought]
+            },
+            style() {
+                return {
+                    "height": "100px"
+                }
+            },
+        },
         
         201: {
             base() {return new Decimal("1e240")},
@@ -1661,6 +1928,12 @@ addLayer("poly", {
             done() { return player.poly.edges.gte("1e900") },
             unlocked() {return hasMilestone("poly", this.id - 1)},
         },
+        19: {
+            requirementDescription: "19: 1e8800 Edges",
+            effectDescription: "uhm. what? i guess the vertex cap dilution exponent is now ^0.91. oh! and vertex gain boosts pf!",
+            done() { return player.poly.edges.gte("1e8800") },
+            unlocked() {return hasMilestone("poly", this.id - 1)},
+        },
     },
 
     bars: {
@@ -1716,6 +1989,7 @@ addLayer("poly", {
                 if (hasUpgrade("f", 54)) FNOBase = FNOBase.add(0.005)
                 let CSBase = new Decimal(25)
                 if (hasUpgrade("ar", 32)) CSBase = new Decimal(625)
+                if (hasUpgrade("pf", 34)) CSBase = new Decimal(1000)
                 let progress = `Have ${format(tmp.poly.challenges[11].goal)} Points`
                 if (maxedChallenge("poly", 11)) progress = "Fully Sacrificed."
                 let text = `<i>"The only way to proceed is to do the unthinkable: <br><b>sacrifice the mechanic that allowed you to progress to this point in the first place.</b>"</i><br><br>
@@ -1739,6 +2013,8 @@ addLayer("poly", {
                 if (hasUpgrade("pf", 24)) value += 2
                 if (hasAchievement("pf", 22)) value += 3
                 if (hasMilestone("pb", 6)) value += 1
+                if (hasMilestone("pf", 13)) value += 2
+                if (hasMilestone("pb", 13)) value += 2
                 return value
             },
             rewardEffect() {
@@ -1755,6 +2031,7 @@ addLayer("poly", {
 
                 let CSBoostBase = new Decimal(25)
                 if (hasUpgrade("ar", 32)) CSBoostBase = CSBoostBase.pow(2)
+                if (hasUpgrade("pf", 34)) CSBoostBase = new Decimal(1000)
                 let CSBoost = CSBoostBase.pow(base)
 
                 return [pointBoost, FNOBoost, CSBoost]
@@ -1781,6 +2058,12 @@ addLayer("poly", {
                     new Decimal("1e61700"),
                     
                     new Decimal("1e72700"),
+                    
+                    new Decimal("1e114000"),
+                    new Decimal("1e123456"),
+                    
+                    new Decimal("1e145000"),
+                    new Decimal("1e160000"),
                 ]
 
                 return base[challengeCompletions(this.layer, this.id)]
@@ -1821,6 +2104,8 @@ addLayer("poly", {
                 setClickableState("sub", 1001, true)
                 player.sub.negativityGain = new Decimal(0)
                 player.sub.currentGain = new Decimal(0)
+
+                if (inChallenge("pb", 11)) doReset("poly", true)
             },
             onExit() {
                 setClickableState("sub", 1001, false)
@@ -1853,14 +2138,21 @@ addLayer("poly", {
         if (player.d.points.gte(4)) mult = mult.mul("1e10")
         
         if (hasUpgrade("poly", 202)) mult = mult.pow(1.05)
+            
+        if (mult.gte(player.poly.softcap1StartVC)) mult = mult.pow(player.poly.softcap1VC).mul(new Decimal(player.poly.softcap1StartVC).pow(decimalOne.sub(player.poly.softcap1VC))) //softcap
+        if (mult.gte(player.poly.softcap2StartVC)) mult = mult.pow(player.poly.softcap2VC).mul(new Decimal(player.poly.softcap2StartVC).pow(decimalOne.sub(player.poly.softcap2VC))) //softcap
+        if (mult.gte(player.poly.softcap3StartVC)) mult = mult.pow(player.poly.softcap3VC).mul(new Decimal(player.poly.softcap3StartVC).pow(decimalOne.sub(player.poly.softcap3VC))) //softcap
 
-        player.poly.vertCap = mult
+        if (hasMilestone("pf", 18)) player.poly.vertCap = Decimal.max(player.poly.softcap1StartVC, mult)
+        else player.poly.vertCap = mult
         
         //gain
         mult = new Decimal(1)
         
         mult = mult.mul(buyableEffect("poly", 13))
         if (hasUpgrade("pf", 16)) mult = mult.mul("1e100")
+            
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         if (getClickableState("pf", 123)) mult = new Decimal(0)
         player.poly.vertGain = mult
@@ -1899,8 +2191,10 @@ addLayer("poly", {
         if (hasUpgrade("cb", 15)) mult = mult.mul(player.cb.e3)
         if (hasUpgrade("poly", 117)) mult = mult.mul(mult.add(1).log(2))
         if (hasUpgrade("pf", 12)) mult = mult.mul(100)
+        if (hasUpgrade("pf", 35)) mult = mult.mul(upgradeEffect("pf", 35))
 
         if (hasUpgrade("div", 25)) mult = mult.pow(1.1)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
             
         if (getClickableState("pf", 123)) mult = new Decimal(0)
         player.poly.edgeGain = mult
@@ -1925,21 +2219,42 @@ addLayer("poly", {
         if (getClickableState("pf", 123)) mult = new Decimal(1)
         player.poly.polyWidth = mult
         
+        //height
+        mult = new Decimal(1)
+
+        mult = mult.add(buyableEffect("poly", 103))
+
+        player.poly.polyHeight = mult
+        
         //area
         let m1 = player.poly.polyWidth
         let m2 = player.poly.polyLength
+        let m3 = player.poly.polyHeight
 
         if (hasUpgrade("ar", 34)) m2 = m2.mul(1.2)
         if (hasUpgrade("poly", 213)) m2 = m2.mul(2.13)
 
         if (hasUpgrade("mul", 61)) m1 = m1.pow(1.1)
         if (hasUpgrade("mul", 61)) m2 = m2.pow(1.1)
+            
+        if (player.d.points.gte(6)) m1 = m1.pow(1.01)
+        if (player.d.points.gte(6)) m2 = m2.pow(1.01)
 
         mult = m1.mul(m2)
 
         if (hasUpgrade("ar", 37)) mult = mult.mul(3)
             
         if (player.d.points.gte(5)) mult = mult.pow(1.025)
+
+        //height addition
+        if (player.d.points.gte(6)) m3 = m3.pow(1.01)
+            
+        if (hasUpgrade("poly", 34)) mult = mult.mul(m3)
+            
+        //post height additions
+        if (hasChallenge("ar", 23)) mult = mult.mul(2)
+
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         if (getClickableState("pf", 123)) mult = new Decimal(1)
         player.poly.area = Decimal.ceil(mult)
@@ -2058,6 +2373,7 @@ addLayer("poly", {
             let layer = "poly"
             let list = [11, 12, 13]
             if (hasUpgrade("ar", 34) || hasUpgrade("pf", 131)) list.push(101, 102)
+            if (hasChallenge("ar", 23)) list.push(103)
             if (hasUpgrade("pf", 132)) list.push(201, 202)
             for (const id of list){
                 if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
@@ -2118,7 +2434,9 @@ addLayer("poly", {
             
             player.pf.timewarp = mult
 
-            if (!getClickableState("pf", 122)) player.poly.currentTime = Decimal.min(player.poly.currentTime.sub(player.pf.timewarp.mul(diff)), player.poly.baseTime)
+            if (!getClickableState("pf", 122)){
+                player.poly.currentTime = Decimal.min(player.poly.currentTime.sub(player.pf.timewarp.mul(diff)), player.poly.baseTime)
+            }
             player.poly.currentRealTime = player.poly.currentTime.div(player.pf.timewarp)
 
             //is it done?
@@ -2157,9 +2475,15 @@ addLayer("poly", {
             //
             mult = player.poly.squares.add(1)
             mult = mult.pow(20).log(1.01).add(1).pow(2.2).mul(mult.pow(0.25)).pow(mult.log(100).div(20).add(1))
-            
-            if (!inChallenge("poly", 11)) player.poly.squaresEffect1 = mult
+
+            if (!inChallenge("poly", 11)) player.poly.squaresEffect1 = Decimal.min("1e4200", mult)
             else player.poly.squaresEffect1 = new Decimal(1)
+
+            mult = player.poly.squares.add(1)
+            mult = mult.log(10).pow(3)
+
+            if (!inChallenge("poly", 11) && hasMilestone("div", 19)) player.poly.squaresEffect2 = mult
+            else player.poly.squaresEffect2 = new Decimal(1)
             //
             mult = player.poly.pentagons.add(1)
             mult = mult.pow(0.05).log(100).add(1)
@@ -2173,14 +2497,18 @@ addLayer("poly", {
             mult = player.poly.hexagons.add(1)
             mult = mult.pow(0.01).log(1000000).add(1)
             
-            if (!inChallenge("poly", 11)) player.poly.hexagonsEffect1 = Decimal.min(1.75, mult)
+            let hexagonHardcap = new Decimal(1.75)
+            if (hasUpgrade("pf", 36)) hexagonHardcap = new Decimal(2)
+            if (!inChallenge("poly", 11)) player.poly.hexagonsEffect1 = Decimal.min(hexagonHardcap, mult)
             else player.poly.hexagonsEffect1 = new Decimal(1)
             
             mult = player.poly.hexagons.add(1)
             mult = mult.pow(0.02).log(10000).add(1)
             if (hasUpgrade("ar", 32)) mult = mult.pow(1.25)
-            
-            if (!inChallenge("poly", 11)) player.poly.hexagonsEffect2 = Decimal.min(4, mult)
+
+            hexagonHardcap = new Decimal(4)
+            if (hasUpgrade("pf", 36)) hexagonHardcap = new Decimal(6)
+            if (!inChallenge("poly", 11)) player.poly.hexagonsEffect2 = Decimal.min(hexagonHardcap, mult)
             else player.poly.hexagonsEffect2 = new Decimal(1)
         }
 
@@ -2208,9 +2536,11 @@ addLayer("poly", {
 
         //softcap
         mult = new Decimal("1e1500")
+        if (hasUpgrade("pf", 32)) mult = mult.mul(upgradeEffect("pf", 32))
         player.poly.softcap1Start = mult
     
         mult = new Decimal("0.25")
+        if (hasUpgrade("poly", 35)) mult = new Decimal(0.3)
         player.poly.softcap1 = mult
 
         mult = new Decimal("1e250")
@@ -2219,6 +2549,28 @@ addLayer("poly", {
         mult = new Decimal("0.25")
         if (hasUpgrade("ar", 43)) mult = new Decimal(0.3)
         player.poly.softcap1CS = mult
+    
+        //softcap
+        mult = new Decimal("1e40000")
+        if (hasAchievement("a", 86)) mult = mult.mul("1e5000")
+        if (hasMilestone("pf", 22)) mult = mult.mul("1e5000")
+        player.poly.softcap1StartVC = mult
+    
+        mult = new Decimal("0.9")
+        if (hasMilestone("poly", 19)) mult = new Decimal(0.91)
+        player.poly.softcap1VC = mult
+    
+        mult = new Decimal("1e300000")
+        player.poly.softcap2StartVC = mult
+    
+        mult = new Decimal("0.8")
+        player.poly.softcap2VC = mult
+    
+        mult = new Decimal("1e600000")
+        player.poly.softcap3StartVC = mult
+    
+        mult = new Decimal("0.6")
+        player.poly.softcap3VC = mult
     },
 
     glowColor() {
@@ -2231,7 +2583,7 @@ addLayer("poly", {
                 }
             }
         }
-        for (const id of [11, 12, 13, 101, 102, 201, 202]) {
+        for (const id of [11, 12, 13, 101, 102, 103, 201, 202]) {
             if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                 return "cyan"
             }
@@ -2242,7 +2594,7 @@ addLayer("poly", {
     shouldNotify() {
         let layer = "poly"
         if (tmp.poly.challenges[11].canComplete && inChallenge(layer, 11)) return true
-        for (const id of [11, 12, 13, 101, 102, 201, 202]) {
+        for (const id of [11, 12, 13, 101, 102, 103, 201, 202]) {
             if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
                 return true
             }
@@ -2250,7 +2602,7 @@ addLayer("poly", {
         return false
     },
 
-    branches: [["pf", 1], ["pb", 1]],
+    branches: [["pf", 1], ["pb", 3]],
     tooltip() {
         let text = format(player.poly.points) + " Shapes (+" + format(getResetGain("poly")) + " Shapes on reset)"
         if (player.poly.points.gte(player.poly.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.poly.softcap1Start)} - ^${format(player.poly.softcap1)}]`

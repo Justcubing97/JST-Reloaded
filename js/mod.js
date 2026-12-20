@@ -2,7 +2,7 @@ let modInfo = {
 	name: "JST: Reloaded",
 	author: "Justcubing97",
 	pointsName: "Points",
-	modFiles: ["achievements.js", "logarithmicscale.js", "conway.js", "story.js", "fundamental.js", "primitive.js", "arithmetic.js", "addition.js", "subtraction.js", "multiplication.js", "division.js", "dimension.js", "polygon.js", "numbercore.js", "corebooster.js", "planetary.js", "pbooster.js", "romannumeral.js", "tree.js"],
+	modFiles: ["achievements.js", "logarithmicscale.js", "conway.js", "story.js", "fundamental.js", "primitive.js", "arithmetic.js", "addition.js", "subtraction.js", "multiplication.js", "division.js", "dimension.js", "polygon.js", "numbercore.js", "corebooster.js", "planetary.js", "pbooster.js", "romannumeral.js", "stellar.js", "tree.js"],
 
 	discordName: "",
 	discordLink: "",
@@ -12,8 +12,8 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "2.1",
-	name: "Polygon progress change + Expedition",
+	num: "3.0",
+	name: "Planetary layer full release",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
@@ -181,6 +181,8 @@ function getPointGen() {
     if (hasMilestone(layer, 13)) mult = mult.mul(player.ar.effectLTE)
     if (hasMilestone(layer, 13)) mult = mult.mul(player.ar.effectGTE)
     if (hasMilestone(layer, 13)) mult = mult.mul(player.ar.effectGT)
+
+    if (hasChallenge(layer, 23)) mult = mult.mul("1e25000")
         
     layer = "sub"
     if (hasUpgrade(layer, 14)) mult = mult.mul("1e40")
@@ -203,9 +205,13 @@ function getPointGen() {
     layer = "pf"
     if (hasUpgrade(layer, 11)) mult = mult.mul("1e1000")
     mult = mult.mul(buyableEffect("pf", 11)[1])
+    if (hasMilestone(layer, 16)) mult = mult.mul("1e25000")
 
     if (getClickableState(layer, 111)) mult = mult.div(player.pf.planetPowerEffect)
     else mult = mult.mul(player.pf.planetPowerEffect)
+
+    layer = "sta"
+    if (hasUpgrade(layer, 11)) mult = mult.mul("1e1000")
     //exp
     layer = "p"
     if (hasMilestone(layer, 6)) mult = mult.pow(1.11)
@@ -225,6 +231,12 @@ function getPointGen() {
     if (hasMilestone(layer, 2)) mult = mult.pow(1.01)
     mult = mult.pow(player.poly.hexagonsEffect1)
     if (player.poly.area.gte(347163)) mult = mult.pow(player.poly.areaMeta1)
+        
+    layer = "pf"
+    if (hasUpgrade(layer, 31)) mult = mult.pow(1.075)
+
+    layer = "d"
+    if (player.d.points.gte(6)) mult = mult.pow(1.01)
     //hyper
     //time dilations/chals
     layer = "sub"
@@ -266,7 +278,7 @@ function getPointGen() {
 
 // Display extra things at the top of the page
 var displayThings = [
-    "Current endgame: 1 Planetary Fragment.",
+    "Current endgame: 1 Star.",
     "Justcubing97's Something Tree: Reloaded - mod author: Justcubing97",
     "<br>",
     function() {if (player.points.gte(player.softcap1Start)) return `<b>FIRST SOFTCAP: ${format(player.softcap1Start)} - ^${format(player.softcap1)}</b>`},
@@ -277,7 +289,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.pf.points.gte("1")
+	return player.sta.points.gte("1")
 }
 
 

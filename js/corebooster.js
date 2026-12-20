@@ -29,6 +29,7 @@ addLayer("cb", {
         if (hasUpgrade("ar", 35)) exp = exp.sub(0.5) //gives 3.5
         if (hasAchievement("pf", 13)) exp = exp.sub(0.1) //gives 3.4
         if (player.d.points.gte(5)) exp = exp.sub(0.2) //gives 3.2
+        if (hasMilestone("pf", 21)) exp = exp.sub(0.2) //gives 3
 
         return exp
     }, // Prestige currency exponent
@@ -40,6 +41,7 @@ addLayer("cb", {
         //mul
         layer = "ar"
         if (hasMilestone(layer, 15)) mult = mult.div(player.ar.functionE10)
+        if (hasChallenge(layer, 23)) mult = mult.div("1e50000")
 
         layer = "poly"
         if (player.poly.area.gte(9641)) mult = mult.div(player.poly.areaEffect5)
@@ -51,6 +53,7 @@ addLayer("cb", {
         layer = "pf"
         if (hasMilestone(layer, 3)) mult = mult.div(milestoneEffect(layer, 3))
         if (hasMilestone(layer, 5)) mult = mult.div("1e1000")
+        if (hasMilestone(layer, 15)) mult = mult.div("1e10000")
 
         layer = "cb"
         if (hasUpgrade(layer, 22)) mult = mult.div(upgradeEffect(layer, 22))
@@ -80,12 +83,20 @@ addLayer("cb", {
         // Stage 2, track which specific subfeatures you want to keep, e.g. Upgrade 11, Challenge 32, Buyable 12
         let keptUpgrades = []
 
+        if (hasMilestone("pf", 13)){
+            for (const id of [24, 25, 26, 27]) {
+                if (hasUpgrade("cb", id)) {
+                    keptUpgrades.push(id)
+                }
+            }
+        }
+
         let keptBuyables = []
 
         // Stage 3, track which main features you want to keep - all upgrades, total points, specific toggles, etc.
         let keep = ["points", "upgrades"];
 
-        if (resettingLayer == "pf"){
+        if (layers[resettingLayer].row > 4){
             keep = []
         }
 
@@ -93,6 +104,7 @@ addLayer("cb", {
         layerDataReset(this.layer, keep);
 
         // Stage 5, add back in the specific subfeatures you saved earlier
+        player[this.layer].upgrades.push(...keptUpgrades)
     }, //THANK YOU ESCAPEE FROM THE TMT SERVER
     tabFormat: {
         "Main": {
@@ -165,6 +177,7 @@ addLayer("cb", {
             title: "Effect Affection I",
             description: "Improve the first three Core Booster effects.",
             cost: new Decimal("18"),
+            unlocked(){return hasMilestone("pf", 3)},
         },
         22: {
             title: "Nothing is Useless!",
@@ -181,11 +194,48 @@ addLayer("cb", {
             },
             description: "Negativity divides the Core Booster cost.",
             cost: new Decimal("20"),
+            unlocked(){return hasMilestone("pf", 3)},
         },
         23: {
             title: "Effect Affection II",
             description: "Improve the 2nd and 4th Core Booster effects.",
             cost: new Decimal("23"),
+            unlocked(){return hasMilestone("pf", 3)},
+        },
+        24: {
+            title: "Booster Affect Booster",
+            effect() {
+                let base = player.cb.points.add(1)
+                
+                base = base.pow(0.67)
+
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to chance"
+                return text
+            },
+            description: "Core Boosters multiply the chance to get Standard or Neutral.",
+            cost: new Decimal("38"),
+            unlocked(){return hasMilestone("pf", 14)},
+        },
+        25: {
+            title: "Quadratic Improvement",
+            description: "Square the third and fourth CB effects.",
+            cost: new Decimal("41"),
+            unlocked(){return hasMilestone("pf", 14)},
+        },
+        26: {
+            title: "Effect Affection III",
+            description: "Improve the first and second CB effects.",
+            cost: new Decimal("43"),
+            unlocked(){return hasMilestone("pf", 14)},
+        },
+        27: {
+            title: "Effect Affection IV",
+            description: "Cube the last three CB effects.",
+            cost: new Decimal("45"),
+            unlocked(){return hasMilestone("pf", 14)},
         },
     },
 
@@ -200,6 +250,8 @@ addLayer("cb", {
         if (hasUpgrade("cb", 21)) mult = mult.pow(2)
         if (hasUpgrade("f", 53)) mult = mult.pow(3)
         if (hasMilestone("pf", 11)) mult = mult.pow(5)
+        if (hasUpgrade("cb", 26)) mult = mult.pow(1.75)
+        if (hasMilestone("pb", 15)) mult = mult.pow(player.pb.e6)
 
         if (!hasUpgrade("cb", 11)) mult = new Decimal(1)
         player.cb.e1 = mult
@@ -210,6 +262,8 @@ addLayer("cb", {
         if (hasUpgrade("cb", 14)) mult = mult.mul(3)
         if (hasUpgrade("cb", 21)) mult = mult.mul(5)
         if (hasUpgrade("cb", 23)) mult = mult.mul(2)
+        if (hasUpgrade("cb", 26)) mult = mult.mul(3)
+        if (hasMilestone("pb", 15)) mult = mult.pow(player.pb.e6)
 
         if (!hasUpgrade("cb", 13)) mult = new Decimal(1)
         player.cb.e2 = mult
@@ -218,6 +272,9 @@ addLayer("cb", {
 
         mult = mult.pow(2.5).mul(mult.log(2).add(1))
         if (hasUpgrade("cb", 21)) mult = mult.pow(1.5)
+        if (hasUpgrade("cb", 25)) mult = mult.pow(2)
+        if (hasUpgrade("cb", 27)) mult = mult.pow(3)
+        if (hasMilestone("pb", 15)) mult = mult.pow(player.pb.e6)
 
         if (!hasUpgrade("cb", 15)) mult = new Decimal(1)
         player.cb.e3 = mult
@@ -226,6 +283,9 @@ addLayer("cb", {
 
         mult = mult.pow(0.25).mul(5)
         if (hasUpgrade("cb", 23)) mult = mult.pow(2)
+        if (hasUpgrade("cb", 25)) mult = mult.pow(2)
+        if (hasUpgrade("cb", 27)) mult = mult.pow(3)
+        if (hasMilestone("pb", 15)) mult = mult.pow(player.pb.e6)
 
         if (!hasAchievement("pf", 13)) mult = new Decimal(1)
         player.cb.e4 = mult
@@ -233,6 +293,8 @@ addLayer("cb", {
         mult = player.cb.points.add(1)
 
         mult = mult.pow(0.05)
+        if (hasUpgrade("cb", 27)) mult = mult.pow(3)
+        if (hasMilestone("pb", 15)) mult = mult.pow(player.pb.e6)
 
         if (!hasMilestone("pb", 3)) mult = new Decimal(0)
         player.cb.e5 = mult

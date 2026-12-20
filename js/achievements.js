@@ -396,16 +396,108 @@ addLayer("a", {
             }},
         },
         82: {
-            name: "Planetary Conquerer",
+            name: "Planetary Conqueror",
             done() {return player.pf.points.gte("1e50")},
             unlocked() {return true},
             tooltip() {return "Have 1e50 Planetary Fragments."},
+        },
+        83: {
+            name: "That's Definitely a Tilted Axis",
+            done() {return player.pf.uranusGen.gte(1)},
+            unlocked() {return true},
+            tooltip() {return "Have a Uranus Generator."},
+        },
+        84: {
+            name: "More Challenges?!",
+            done() {return player.pb.totalCCs >= 1},
+            unlocked() {return true},
+            tooltip() {return "Complete a Booster Challenge."},
+        },
+        85: {
+            name: "Now <i>That's</i> Prismatic",
+            done() {return hasUpgrade("poly", 34)},
+            unlocked() {return true},
+            tooltip() {return "Unlock Height. It's no longer Area, isn't it?"},
+        },
+        86: {
+            name: "Scientific Notation Recursion Level 2 (SNR2)",
+            done() {return player.points.gte("e1e6")},
+            unlocked() {return true},
+            tooltip() {return "Have e1,000,000 Points. Here we go! EFFECT: The Vertex cap dilution is delayed x1e5000."},
+            style() {return {
+                "border-color": "red"
+            }},
+        },
+        87: {
+            name: "The Great Ordeal of Challenges",
+            done() {return hasAchievement("pf", 32)},
+            unlocked() {return true},
+            tooltip() {return "Complete the 10th Planetary Challenge."},
+        },
+        91: {
+            name: "Fractional Tierism",
+            done() {return hasUpgrade("rn", 47)},
+            unlocked() {return true},
+            tooltip() {return "Unlock the Uncia system."},
+        },
+        92: {
+            name: "Furthest Mysteries of the Solar System",
+            done() {return player.pf.neptuneGen.gte(1)},
+            unlocked() {return true},
+            tooltip() {return "Have a Neptune Generator."},
+        },
+        93: {
+            name: "No Challenge Is Impossible",
+            done() {return player.pb.totalCCs.gte(40)},
+            unlocked() {return true},
+            tooltip() {return "Have 40 total Booster Challenges completed. EFFECT: Unlock two Booster Challenges and TCC upgrades."},
+            style() {return {
+                "border-color": "red"
+            }},
+        },
+        94: {
+            name: "Transcend Beyond Everything Conceivable",
+            done() {return player.d.points.gte(6)},
+            unlocked() {return true},
+            tooltip() {return "Ascend to the 6th Dimension. What????"},
+        },
+        95: {
+            name: "Countless Worlds",
+            done() {return player.pf.points.gte("1e500")},
+            unlocked() {return true},
+            tooltip() {return "Have 1e500 Planetary Fragments."},
+        },
+        96: {
+            name: "End of an Era",
+            done() {return hasChallenge("ar", 23)},
+            unlocked() {return true},
+            tooltip() {return `Complete Arithmetic Challenge 6. You are officially in late Planetary stage.`},
+            style() {return {
+                "color": "rgb(153,0,0)",
+                "text-shadow": "0px 0px 10px rgb(153,0,0)",
+            }},
+        },
+        97: {
+            name: "Untouchable by Challenges",
+            done() {return player.pb.totalCCs.gte("120")},
+            unlocked() {return true},
+            tooltip() {return "Have 120 total Booster Challenges completed. EFFECT: x1e1000 Operation Power and Addition, after second softcaps. Points boost AC6 Points."},
+            style() {return {
+                "border-color": "red"
+            }},
+        },
+        101: {
+            name: "Unveiling the Ascension",
+            done() {return player.pb.challenges[11] >= 50},
+            unlocked() {return true},
+            tooltip() {return "Fully complete Booster Challenge 1. There it is."},
         },
     },
 
     update(diff){
         let mult
         mult = new Decimal(0.25)
+        if (hasUpgrade("poly", 35)) mult = new Decimal(0.3)
         player.softcap1 = mult
         
         mult = new Decimal("1e50000")
@@ -414,13 +506,13 @@ addLayer("a", {
         mult = new Decimal(0.2)
         player.softcap2 = mult
         
-        mult = new Decimal("e1e6")
+        mult = new Decimal("e1e8")
         player.softcap2Start = mult
         
         mult = new Decimal(0.15)
         player.softcap3 = mult
         
-        mult = new Decimal("e1e7")
+        mult = new Decimal("e1e9")
         player.softcap3Start = mult
     },
 })

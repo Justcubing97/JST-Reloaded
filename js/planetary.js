@@ -54,6 +54,12 @@ addLayer("pf", {
 
         softcap1: new Decimal(0.25),
         softcap1Start: new Decimal("1e1000"), //defaults for normal layers
+
+        softcap1PP: new Decimal(0.25),
+        softcap1StartPP: new Decimal("1e5000"), //defaults for normal layers
+
+        softcap1PG: new Decimal(0.1),
+        softcap1StartPG: new Decimal("1e2000"), //defaults for normal layers
     }},
     color: "rgb(153,255,255)",
 	nodeStyle() {
@@ -73,6 +79,9 @@ addLayer("pf", {
         //add
         layer = "d"
         if (player.d.points.gte(5)) mult = mult.add(2.5)
+
+        layer = "pf"
+        if (hasMilestone(layer, 14)) mult = mult.add(10)
         //mul
         layer = "f"
         if (hasUpgrade(layer, 51)) mult = mult.mul(3)
@@ -83,15 +92,35 @@ addLayer("pf", {
         if (hasUpgrade(layer, 25)) mult = mult.mul(upgradeEffect(layer, 25))
         if (hasAchievement(layer, 14)) mult = mult.mul(player.div.points.add(1).log(100))
         if (hasAchievement(layer, 31)) mult = mult.mul(buyableEffect("ar", 11))
+        if (hasUpgrade(layer, 117)) mult = mult.mul(upgradeEffect(layer, 117))
+        mult = mult.mul(Decimal.min(buyableEffect("pf", 132), "1e250"))
 
         layer = "div"
         if (hasMilestone("div", 16)) mult = mult.mul(100)
+        if (hasMilestone("div", 19)) mult = mult.mul(player.poly.squaresEffect2)
 
         layer = "ar"
         if (hasMilestone("ar", 20)) mult = mult.mul(25)
+        if (hasChallenge("ar", 23)) mult = mult.mul("1e10")
+
+        layer = "poly"
+        if (hasUpgrade("poly", 33)) mult = mult.mul(2222)
+        if (hasMilestone(layer, 19)) mult = mult.mul(player.poly.vertGain.add(1).log(10).mul(5))
+
+        layer = "pb"
+        mult = mult.mul(player.pb.tccEffect)
+        if (hasMilestone(layer, 14)) mult = mult.mul((tmp.poly.challenges[11].rewardEffect[2] || new Decimal(1)).pow(0.075))
         //exp 
         layer =  "d"
         if (player.d.points.gte(5)) mult = mult.pow(1.025)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
+            
+        layer = "pf"
+        if (hasMilestone(layer, 17)) mult = mult.pow(1.05)
+        if (hasMilestone(layer, 18)) mult = mult.pow(1.05)
+
+        layer = "poly"
+        if (hasUpgrade(layer, 45)) mult = mult.pow(1.05)
         //other hypers
         //time dilations/chals
         //final
@@ -104,6 +133,7 @@ addLayer("pf", {
 
         if (gain.gte(player[layer].softcap1Start)) gain = gain.pow(player[layer].softcap1).mul(new Decimal(player[layer].softcap1Start).pow(decimalOne.sub(player[layer].softcap1)))
         //put after first softcap things after this line
+        if (hasMilestone("div", 20)) gain = gain.mul("1e20")
             
 		gain = gain.times(tmp[layer].directMult)
 		return gain.floor().max(0);
@@ -150,7 +180,7 @@ addLayer("pf", {
                 ["blank", "4px"],
                 ["display-text", function(){return `You have ${format(player.poly.points)} Shapes.`}],
                 "blank",
-                ["upgrades", [1, 2]],
+                ["upgrades", [1, 2, 3]],
                 "blank",
                 "milestones",
             ],
@@ -217,6 +247,9 @@ addLayer("pf", {
                 }],
                 ["display-text", function(){return `(+${format(player.pf.mercuryEffect)}/sec)`}],
                 "blank",
+                ["display-text", function(){if (player.pf.planetPower.gte(player.pf.softcap1StartPP)) return `<span style="color: rgb(255,0,0);">Planet Power softcap 1: ${format(player.pf.softcap1StartPP)} - ^${format(player.pf.softcap1PP)}</span>`}],
+                ["display-text", function(){if (player.pf.mercuryGen.gte(player.pf.softcap1StartPG)) return `<span style="color: rgb(255,0,0);">Planetary Generator gain softcap 1: ${format(player.pf.softcap1StartPG)} - ^${format(player.pf.softcap1PG)}</span>`}],
+                "blank",
                 ["row", [
                     ["column", [
                         ["display-text", "<h2>Mercury</h2>"],
@@ -250,6 +283,17 @@ addLayer("pf", {
                         }],
                         ["blank", "4px"],
                         ["buyable", [121]],
+                        "blank",
+                        "blank",
+                        ["display-text", "<h2>Uranus</h2>"],
+                        ["display-text", function(){return `You have ${format(player.pf.uranusGen)} Uranus Generators`}],
+                        ["display-text", function(){return `(+${format(player.pf.neptuneEffect)}/sec)`}],
+                        ["display-text", function(){
+                            if (getBuyableAmount("pf", 131).eq(0)) return "Unlock Uranus Generators first!"
+                            return `Power: x${format(buyableEffect("pf", 131))}`
+                        }],
+                        ["blank", "4px"],
+                        ["buyable", [131]],
                     ]],
                     "blank",
                     ["column", [
@@ -267,7 +311,10 @@ addLayer("pf", {
                         ["display-text", "<h2>Mars</h2>"],
                         ["display-text", function(){return `You have ${format(player.pf.marsGen)} Mars Generators`}],
                         ["display-text", function(){return `(+${format(player.pf.jupiterEffect)}/sec)`}],
-                        ["display-text", function(){return `Power: x${format(buyableEffect("pf", 112))}`}],
+                        ["display-text", function(){
+                            if (getBuyableAmount("pf", 112).eq(0)) return "Unlock Mars Generators first!"
+                            return `Power: x${format(buyableEffect("pf", 112))}`
+                        }],
                         ["blank", "4px"],
                         ["buyable", [112]],
                         "blank",
@@ -275,9 +322,23 @@ addLayer("pf", {
                         ["display-text", "<h2>Saturn</h2>"],
                         ["display-text", function(){return `You have ${format(player.pf.saturnGen)} Saturn Generators`}],
                         ["display-text", function(){return `(+${format(player.pf.uranusEffect)}/sec)`}],
-                        ["display-text", function(){return `Power: x${format(buyableEffect("pf", 122))}`}],
+                        ["display-text", function(){
+                            if (getBuyableAmount("pf", 122).eq(0)) return "Unlock Saturn Generators first!"
+                            return `Power: x${format(buyableEffect("pf", 122))}`
+                        }],
                         ["blank", "4px"],
                         ["buyable", [122]],
+                        "blank",
+                        "blank",
+                        ["display-text", "<h2>Neptune</h2>"],
+                        ["display-text", function(){return `You have ${format(player.pf.neptuneGen)} Neptune Generators`}],
+                        ["display-text", function(){return `(+0.000/sec)`}],
+                        ["display-text", function(){
+                            if (getBuyableAmount("pf", 132).eq(0)) return "Unlock Neptune Generators first!"
+                            return `Power: x${format(buyableEffect("pf", 132))}`
+                        }],
+                        ["blank", "4px"],
+                        ["buyable", [132]],
                     ]],
                 ]],
             ],
@@ -300,6 +361,7 @@ addLayer("pf", {
                 ["display-text", function(){if (hasAchievement("pf", 23)) return `PC7: ^1.05 CS and the Point boost from Constructor Sacrifice is now x1e1375.`}],
                 ["display-text", function(){if (hasAchievement("pf", 24)) return `PC8: +0.5 to the bases of Length and Width, and the Vertex hardcap is now a super strong softcap.`}],
                 ["display-text", function(){if (hasAchievement("pf", 31)) return `PC9: Passively generate Roman Essence and AC6 Points (outside of AC6), and "IXCM Repetition" boosts PF.`}],
+                ["display-text", function(){if (hasAchievement("pf", 32)) return `PC10: Accelerate Addition by x1e250, and then ^1.25, and unlock the next row of TMT.`}],
                 "blank",
                 "achievements",
                 "blank",
@@ -337,6 +399,9 @@ addLayer("pf", {
         if (player.d.points.gte(5)) mult = mult.mul(100)
         mult = mult.mul(buyableEffect("pf", 32)[1])
         if (hasMilestone("pf", 13)) mult = mult.mul(10000)
+        if (hasUpgrade("div", 32)) mult = mult.mul(upgradeEffect("div", 32))
+            
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         player.pf.stoneGain = mult
 
@@ -352,6 +417,9 @@ addLayer("pf", {
         if (player.d.points.gte(5)) mult = mult.mul(100)
         mult = mult.mul(buyableEffect("pf", 32)[1])
         if (hasMilestone("pf", 13)) mult = mult.mul(10000)
+        if (hasUpgrade("div", 32)) mult = mult.mul(upgradeEffect("div", 32))
+            
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         player.pf.copperGain = mult
 
@@ -367,6 +435,9 @@ addLayer("pf", {
         if (player.d.points.gte(5)) mult = mult.mul(100)
         mult = mult.mul(buyableEffect("pf", 32)[1])
         if (hasMilestone("pf", 13)) mult = mult.mul(10000)
+        if (hasUpgrade("div", 32)) mult = mult.mul(upgradeEffect("div", 32))
+            
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         player.pf.ironGain = mult
 
@@ -382,6 +453,9 @@ addLayer("pf", {
         if (player.d.points.gte(5)) mult = mult.mul(100)
         mult = mult.mul(buyableEffect("pf", 32)[1])
         if (hasMilestone("pf", 13)) mult = mult.mul(10000)
+        if (hasUpgrade("div", 32)) mult = mult.mul(upgradeEffect("div", 32))
+            
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         player.pf.goldGain = mult
 
@@ -398,6 +472,10 @@ addLayer("pf", {
         if (hasMilestone("pb", 6)) mult = mult.mul(player.pb.e3)
         mult = mult.mul(buyableEffect("pf", 32)[1])
         if (hasMilestone("pf", 13)) mult = mult.mul(10000)
+        if (hasUpgrade("div", 32)) mult = mult.mul(upgradeEffect("div", 32))
+            
+        if (hasUpgrade("poly", 42)) mult = mult.pow(1.05)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
         player.pf.diamondGain = mult
     
@@ -411,8 +489,11 @@ addLayer("pf", {
         if (hasMilestone("pb", 6)) mult = mult.mul(player.pb.e3)
         mult = mult.mul(buyableEffect("pf", 32)[1])
         if (hasMilestone("pf", 13)) mult = mult.mul(10000)
+        if (hasUpgrade("div", 32)) mult = mult.mul(upgradeEffect("div", 32))
 
         if (hasAchievement("pf", 12)) mult = mult.pow(player.ar.metaE5)
+        if (hasUpgrade("poly", 42)) mult = mult.pow(1.05)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
         
         player.pf.emeraldGain = mult
     
@@ -423,6 +504,10 @@ addLayer("pf", {
         if (hasMilestone("pb", 6)) mult = mult.mul(player.pb.e3)
         mult = mult.mul(buyableEffect("pf", 32)[1])
         if (hasMilestone("pf", 13)) mult = mult.mul(10000)
+        if (hasUpgrade("div", 32)) mult = mult.mul(upgradeEffect("div", 32))
+            
+        if (hasUpgrade("poly", 42)) mult = mult.pow(1.05)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
         
         player.pf.rubyGain = mult
     
@@ -431,6 +516,14 @@ addLayer("pf", {
         mult = mult.mul(buyableEffect("pf", 32)[0])
         if (hasMilestone("pb", 8)) mult = mult.mul(player.pb.e3)
         if (hasMilestone("pf", 13)) mult = mult.mul(10000)
+        if (hasUpgrade("poly", 33)) mult = mult.mul(2222)
+        mult = mult.mul(buyableEffect("pf", 131))
+        mult = mult.mul(player.pb.tccEffect)
+        if (hasMilestone("pb", 12)) mult = mult.mul(500)
+        if (hasUpgrade("div", 32)) mult = mult.mul(upgradeEffect("div", 32))
+            
+        if (hasUpgrade("poly", 42)) mult = mult.pow(1.05)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
         
         player.pf.ametrineGain = mult
     },
@@ -557,8 +650,10 @@ addLayer("pf", {
                 
                 let exp = new Decimal(0.005)
                 if (hasMilestone("pf", 9)) exp = new Decimal(0.1)
+                if (hasMilestone("pf", 17)) exp = new Decimal(0.175)
                 base = base.pow(exp)
                 if (hasMilestone("pf", 9)) base = base.pow(1.25)
+                if (hasMilestone("pf", 17)) base = base.pow(1.25)
 
                 return base
             },
@@ -581,6 +676,72 @@ addLayer("pf", {
             description: "Unlock Rubies and Planetary Boosters.",
             cost: new Decimal("2.5e16"),
             unlocked() {return hasUpgrade(this.layer, 17)},
+        },
+        31: {
+            title: "Exponential Boosts I",
+            description: "^1.075 Points and ^1.05 Shapes.",
+            cost: new Decimal("1e80"),
+            unlocked() {return hasMilestone("pb", 13)},
+        },
+        32: {
+            title: "Caveman Inteligence",
+            effect() {
+                let base = player.pf.stone.add(1)
+                
+                let exp = new Decimal(0.5)
+                base = base.pow(exp)
+
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to start"
+                return text
+            },
+            description: "RUOK?! Stone delays the Shape softcap.",
+            cost: new Decimal("1e87"),
+            unlocked() {return hasMilestone("pb", 13)},
+        },
+        33: {
+            title: "Exponential Boosts II",
+            description: "^1.05 Number Cores and Addition Acceleration.",
+            cost: new Decimal("1e95"),
+            unlocked() {return hasMilestone("pb", 13)},
+        },
+        34: {
+            title: "Sacrifice Affinity",
+            description: "Start at 200% Constructor Sacrifice on normal resets, and the CS boost base is now x1,000.",
+            cost: new Decimal("1e100"),
+            unlocked() {return hasMilestone("pb", 13)},
+        },
+        35: {
+            title: "Roman God Inheritance",
+            effect() {
+                let base = player.pf.planetPower.add(1)
+                
+                let exp = new Decimal(0.005)
+                base = base.pow(exp)
+
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to RE and Edges"
+                return text
+            },
+            description: "Planet Power boosts Roman Essence and Edges.",
+            cost: new Decimal("1e140"),
+            unlocked() {return hasMilestone("pb", 13)},
+        },
+        36: {
+            title: "Hexomino Facts",
+            description: "Delay the hardcaps of the Hexagon effects.",
+            cost: new Decimal("1e170"),
+            unlocked() {return hasMilestone("pb", 13)},
+        },
+        37: {
+            title: "Multiplier Core",
+            description: "x1e2500 Number Cores after softcap.",
+            cost: new Decimal("1e195"),
+            unlocked() {return hasMilestone("pb", 13)},
         },
 
         //========================================
@@ -990,6 +1151,46 @@ addLayer("pf", {
             currencyInternalName: "stone",
             currencyLayer: "pf",
         },
+        107: {
+            title() {
+                if (player.pf.ametrine.gte("1e24") || hasUpgrade(this.layer, this.id)) return "Stone Boost III"
+                return "???"
+            },
+            effect() {
+                let base = player.pf.stone.add(1)
+                
+                base = base.log("10").div(75).add(1)
+
+                return base
+            },
+            effectDisplay() {
+                let text = "^" + format(upgradeEffect(this.layer, this.id)) + " to effects"
+                if (player.pf.ametrine.gte("1e24") || hasUpgrade(this.layer, this.id)) return text
+            },
+            description() {
+                if (player.pf.ametrine.gte("1e24") || hasUpgrade(this.layer, this.id)) return "Stone boosts all upgrades in this column."
+                return "You need 1e24 Ametrine to unlock this upgrade!"
+            },
+            cost() {
+                let base = new Decimal("1e85")
+                
+                return base
+            },
+            canAfford() {
+                return player.pf.ametrine.gte("1e24")
+            },
+            style() {
+                if (hasUpgrade(this.layer, this.id)) return;
+                if (!player.pf.ametrine.gte("1e24")) return {
+                    "background-color": "rgb(0,0,0)",
+                    "color": "rgb(255,255,255)",
+                    "border-color": "rgb(255,255,255)",
+                }
+            },
+            currencyDisplayName: "Stone",
+            currencyInternalName: "stone",
+            currencyLayer: "pf",
+        },
 
         115: {
             title() {
@@ -1000,6 +1201,11 @@ addLayer("pf", {
                 let base = player.pf.copper.add(1)
                 
                 base = base.log("1e10").div(15).add(1)
+
+                let softcap = new Decimal(0.25)
+                let softcapStart = new Decimal("1.5")
+
+                if (base.gte(softcapStart)) base = base.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
 
                 return Decimal.max(base, 1)
             },
@@ -1062,6 +1268,48 @@ addLayer("pf", {
             style() {
                 if (hasUpgrade(this.layer, this.id)) return;
                 if (!player.pf.ruby.gte("2.5e9")) return {
+                    "background-color": "rgb(0,0,0)",
+                    "color": "rgb(255,255,255)",
+                    "border-color": "rgb(255,255,255)",
+                }
+            },
+            currencyDisplayName: "Copper",
+            currencyInternalName: "copper",
+            currencyLayer: "pf",
+        },
+        117: {
+            title() {
+                if (player.pf.ametrine.gte("1e18") || hasUpgrade(this.layer, this.id)) return "Copper Boost III"
+                return "???"
+            },
+            effect() {
+                let base = player.pf.copper.add(1)
+                
+                base = base.pow(0.0333)
+                
+                if (hasUpgrade("pf", 107)) base = base.pow(upgradeEffect("pf", 107))
+
+                return Decimal.max(base, 1)
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to PF"
+                if (player.pf.ametrine.gte("1e18") || hasUpgrade(this.layer, this.id)) return text
+            },
+            description() {
+                if (player.pf.ametrine.gte("1e18") || hasUpgrade(this.layer, this.id)) return "Copper boosts Planetary Fragments."
+                return "You need 1e18 Ametrine to unlock this upgrade!"
+            },
+            cost() {
+                let base = new Decimal("1e65")
+                
+                return base
+            },
+            canAfford() {
+                return player.pf.ametrine.gte("1e18")
+            },
+            style() {
+                if (hasUpgrade(this.layer, this.id)) return;
+                if (!player.pf.ametrine.gte("1e18")) return {
                     "background-color": "rgb(0,0,0)",
                     "color": "rgb(255,255,255)",
                     "border-color": "rgb(255,255,255)",
@@ -1161,6 +1409,8 @@ addLayer("pf", {
                 let base = player.pf.iron.add(1)
                 
                 base = base.pow(0.2)
+                
+                if (hasUpgrade("pf", 107)) base = base.pow(upgradeEffect("pf", 107))
 
                 return Decimal.max(1, base)
             },
@@ -1202,8 +1452,13 @@ addLayer("pf", {
                 let base = player.pf.gold.add(1)
                 
                 base = base.pow(25).pow(base.pow(0.05))
+                
+                let softcap = new Decimal(0.1)
+                let softcapStart = new Decimal("e1250000")
 
-                return base
+                if (base.gte(softcapStart)) base = base.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+
+                return Decimal.min(base, "1e1250000")
             },
             effectDisplay() {
                 let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to Funda"
@@ -1273,6 +1528,48 @@ addLayer("pf", {
             currencyInternalName: "gold",
             currencyLayer: "pf",
         },
+        137: {
+            title() {
+                if (player.pf.ametrine.gte("1e20") || hasUpgrade(this.layer, this.id)) return "Gold Boost III"
+                return "???"
+            },
+            effect() {
+                let base = player.pf.gold.add(1)
+                
+                base = base.pow(0.2)
+                
+                if (hasUpgrade("pf", 107)) base = base.pow(upgradeEffect("pf", 107))
+
+                return base
+            },
+            effectDisplay() {
+                let text = "x" + format(upgradeEffect(this.layer, this.id)) + " to PP"
+                if (player.pf.ametrine.gte("1e20") || hasUpgrade(this.layer, this.id)) return text
+            },
+            description() {
+                if (player.pf.ametrine.gte("1e20") || hasUpgrade(this.layer, this.id)) return "Gold boosts Planet Power."
+                return "You need 1e20 Ametrine to unlock this upgrade!"
+            },
+            cost() {
+                let base = new Decimal("1e54")
+                
+                return base
+            },
+            canAfford() {
+                return player.pf.ametrine.gte("1e20")
+            },
+            style() {
+                if (hasUpgrade(this.layer, this.id)) return;
+                if (!player.pf.ametrine.gte("1e20")) return {
+                    "background-color": "rgb(0,0,0)",
+                    "color": "rgb(255,255,255)",
+                    "border-color": "rgb(255,255,255)",
+                }
+            },
+            currencyDisplayName: "Gold",
+            currencyInternalName: "gold",
+            currencyLayer: "pf",
+        },
         
         145: {
             title() {
@@ -1284,7 +1581,7 @@ addLayer("pf", {
                 
                 base = base.pow(0.008).sub(1)
 
-                return base
+                return Decimal.min(1, base)
             },
             effectDisplay() {
                 let text = "+" + format(upgradeEffect(this.layer, this.id)) + " to bases"
@@ -1363,6 +1660,8 @@ addLayer("pf", {
                 let base = player.pf.diamond.add(1)
                 
                 base = base.pow(0.15).mul(5)
+                
+                if (hasUpgrade("pf", 107)) base = base.pow(upgradeEffect("pf", 107))
 
                 return base
             },
@@ -1487,8 +1786,75 @@ addLayer("pf", {
         },
         13: {
             requirementDescription: "13: 1e46 Planetary Fragments",
-            effectDescription: "x10,000 all Expedition resources.",
+            effectDescription: "x10,000 all Expedition resources. The Bonus multiplier is now x6. Add two completions to Constructor Sacrifice. x100 to Jupiter and Saturn Generator power.",
             done() { return player.pf.points.gte("1e46") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        14: {
+            requirementDescription: "14: 1e67 Planetary Fragments",
+            effectDescription: "+3 PB and +10 PF! Unlock 4 Core Booster upgrades.",
+            done() { return player.pf.points.gte("1e67") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        15: {
+            requirementDescription: "15: 1e81 Planetary Fragments",
+            effectDescription: "Divide the Core Booster cost by ÷1e10,000.",
+            done() { return player.pf.points.gte("1e81") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        16: {
+            requirementDescription: "16: 1e88 Planetary Fragments",
+            effectDescription: "Accelerate Addition by x1e100 and multiply Points by x1e25,000.",
+            done() { return player.pf.points.gte("1e88") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        17: {
+            requirementDescription: "17: 1e103 Planetary Fragments",
+            effectDescription: "\"Fragment Mitosis\" uses a better formula. ^1.05 Planetary Fragments.",
+            done() { return player.pf.points.gte("1e103") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        18: {
+            requirementDescription: "18: 1e158 Planetary Fragments",
+            effectDescription: "The Vertex cap can only be as low as the Vertex cap dilution start. ^1.05 Shapes and Planetary Fragments. The first two softcaps of Division are now ^0.5. Automate the 12th row of TMT, and all TMT upgrades do not consume Products. Passively generate the expedition resources.",
+            done() { return player.pf.points.gte("1e158") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        19: {
+            requirementDescription: "19: 1e227 Planetary Fragments",
+            effectDescription: "Unlock a 3rd row of Division upgrades. Provide a x1e10 multiplier to Shapes after softcap and exponents in all Booster Challenges.",
+            done() { return player.pf.points.gte("1e227") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        20: {
+            requirementDescription: "20: 1e240 Planetary Fragments",
+            effectDescription: "Unlock a 4th row of Polygon upgrades. That's a lot of upgrades! Additionally, automatically bulk-buy the Planetary Generators, and the base multiplier from Neptune Generators is now x25.",
+            done() { return player.pf.points.gte("1e240") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        21: {
+            requirementDescription: "21: 3.333e333 Planetary Fragments",
+            effectDescription: "Unlock an effect of Planetary Boosters, and -0.2 to the Core Booster exponent in the formula.",
+            done() { return player.pf.points.gte("3.333e333") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        22: {
+            requirementDescription: "22: 1e720 Planetary Fragments",
+            effect(){
+                let base = player.pf.points.add(1)
+
+                base = base.pow(0.333)
+
+                return base
+            },
+            effectDescription() { return "Delay the Vertex cap dilution start by x1e5000 and accelerate Addition based on PF. Currently: x" + format(milestoneEffect(this.layer, this.id)) + " to AA." },
+            done() { return player.pf.points.gte("1e720") },
+            unlocked() {return hasMilestone(this.layer, this.id - 1)},
+        },
+        23: {
+            requirementDescription: "23: 1e1250 Planetary Fragments",
+            effectDescription: "Almost there! x1e150 Shapes in any Booster Challenge, and automatically convert to Type-AC6 Addition.",
+            done() { return player.pf.points.gte("1e1250") },
             unlocked() {return hasMilestone(this.layer, this.id - 1)},
         },
     },
@@ -1569,7 +1935,6 @@ addLayer("pf", {
             onClick() {
                 player.pf.position = Decimal.max(1, player.pf.position.sub(1))
                 tmp.pf.findTentativeTime_PFR()
-                player.pf.tentativeRealTime = player.pf.tentativeTime.div(player.pf.timewarp)
             },
             style() {
                 return {
@@ -1588,7 +1953,6 @@ addLayer("pf", {
             onClick() {
                 player.pf.position = Decimal.min(10, player.pf.position.add(1))
                 tmp.pf.findTentativeTime_PFR()
-                player.pf.tentativeRealTime = player.pf.tentativeTime.div(player.pf.timewarp)
             },
             style() {
                 return {
@@ -1798,7 +2162,6 @@ addLayer("pf", {
                     "font-size": "15px",
                 }
             },
-            tooltip() {return "This will set Length, Width, and Area to 1 until you prepare another PC or reset to normal."},
         },
         123: {
             title() {
@@ -1825,6 +2188,7 @@ addLayer("pf", {
                     "font-size": "15px",
                 }
             },
+            tooltip() {return "This will set Length, Width, and Area to 1 until you prepare another PC or reset to normal."},
         },
         124: {
             title() {
@@ -1956,9 +2320,9 @@ addLayer("pf", {
         },
         32: {
             name: "10: Decrementy",
-            done() {return false},
+            done() {return getClickableState("pf", 124) && player.poly.points.gte("1e1730")},
             unlocked() {return true},
-            tooltip() {return "Have % Shapes without Addition or Multiplication features."},
+            tooltip() {return "Have 1e1730 Shapes without Addition or Multiplication features."},
             style() {return {
                 "width": "200px",
                 "height": "120px",
@@ -1992,7 +2356,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].stone.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pb", 13)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -2085,7 +2449,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].copper.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pb", 13)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -2178,7 +2542,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].iron.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pb", 13)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -2272,7 +2636,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].gold.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pb", 13)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -2366,7 +2730,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].diamond.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pb", 13)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -2460,7 +2824,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].emerald.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pb", 13)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -2554,7 +2918,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].ruby.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pb", 13)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -2648,7 +3012,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].ametrine.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pb", 13)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -2745,7 +3109,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pf", 20)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -2771,9 +3135,12 @@ addLayer("pf", {
                 if (getClickableState("pf", 111)) effect = effect.mul(100)
                 if (hasAchievement("pf", 11)) effect = effect.mul(4)
                 effect = effect.mul(player.pb.e1)
+                if (hasUpgrade("mul", 122)) effect = effect.mul(upgradeEffect("mul", 122))
+                effect = effect.mul(buyableEffect("pf", 132))
+                if (player.d.points.gte(6)) effect = effect.pow(1.01)
                 
                 let softcap = new Decimal(0.5)
-                let softcapStart = new Decimal("1e100")
+                let softcapStart = new Decimal("1e1000")
 
                 if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
 
@@ -2832,7 +3199,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pf", 20)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -2857,9 +3224,11 @@ addLayer("pf", {
                 if (getClickableState("pf", 111)) effect = effect.mul(100)
                 if (hasAchievement("pf", 11)) effect = effect.mul(4)
                 effect = effect.mul(player.pb.e1)
+                effect = effect.mul(buyableEffect("pf", 132))
+                if (player.d.points.gte(6)) effect = effect.pow(1.01)
                 
                 let softcap = new Decimal(0.5)
-                let softcapStart = new Decimal("1e100")
+                let softcapStart = new Decimal("1e1000")
 
                 if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
 
@@ -2918,7 +3287,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pf", 20)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -2945,9 +3314,11 @@ addLayer("pf", {
                 effect = effect.mul(player.pb.e1)
                 if (hasUpgrade("pf", 146)) effect = effect.mul(upgradeEffect("pf", 146))
                 if (hasUpgrade("ar", 102)) effect = effect.mul("1e6")
+                effect = effect.mul(buyableEffect("pf", 132))
+                if (player.d.points.gte(6)) effect = effect.pow(1.01)
                 
                 let softcap = new Decimal(0.5)
-                let softcapStart = new Decimal("1e100")
+                let softcapStart = new Decimal("1e1000")
 
                 if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
 
@@ -3006,7 +3377,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pf", 20)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -3031,9 +3402,11 @@ addLayer("pf", {
                 if (hasUpgrade("mul", 111)) effect = effect.mul(upgradeEffect("mul", 91).pow(2))
                 effect = effect.mul(player.pb.e1)
                 if (hasUpgrade("ar", 102)) effect = effect.mul("1e6")
+                effect = effect.mul(buyableEffect("pf", 132))
+                if (player.d.points.gte(6)) effect = effect.pow(1.01)
                 
                 let softcap = new Decimal(0.5)
-                let softcapStart = new Decimal("1e100")
+                let softcapStart = new Decimal("1e1000")
 
                 if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
 
@@ -3092,7 +3465,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pf", 20)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -3114,9 +3487,12 @@ addLayer("pf", {
                 let effect = base.pow(amt.sub(1))
                 if (hasUpgrade("f", 56)) effect = effect.mul(upgradeEffect("f", 35))
                 if (hasUpgrade("pf", 116)) effect = effect.mul(upgradeEffect("pf", 116))
+                if (hasMilestone("pf", 13)) effect = effect.mul(100)
+                effect = effect.mul(buyableEffect("pf", 132))
+                if (player.d.points.gte(6)) effect = effect.pow(1.01)
                 
                 let softcap = new Decimal(0.5)
-                let softcapStart = new Decimal("1e100")
+                let softcapStart = new Decimal("1e1000")
 
                 if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
 
@@ -3175,7 +3551,7 @@ addLayer("pf", {
             },
             canAfford() { return player[this.layer].points.gte(this.cost()) },
             buy() {
-                if (false){
+                if (hasMilestone("pf", 20)){
                     let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
                     let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
                     setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
@@ -3196,9 +3572,179 @@ addLayer("pf", {
 
                 let effect = base.pow(amt.sub(1))
                 if (hasUpgrade("poly", 32)) effect = effect.mul(upgradeEffect("poly", 32))
+                if (hasMilestone("pf", 13)) effect = effect.mul(100)
+                if (hasUpgrade("mul", 121)) effect = effect.mul(upgradeEffect("mul", 121))
+                effect = effect.mul(buyableEffect("pf", 132))
+                if (player.d.points.gte(6)) effect = effect.pow(1.01)
                 
                 let softcap = new Decimal(0.5)
-                let softcapStart = new Decimal("1e100")
+                let softcapStart = new Decimal("1e1000")
+
+                if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+
+                return Decimal.max(effect, new Decimal(1))
+            },
+            buyMax() {
+                let timesBought = player[this.layer].points
+                //insert cost effects here
+
+                timesBought = timesBought.mul(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].base)
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+                timesBought = timesBought.add(1).log(tmp[this.layer].buyables[this.id].exponentialBase)
+                timesBought = timesBought.floor()
+
+                let totalCost = tmp[this.layer].buyables[this.id].base
+                totalCost = totalCost.mul(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+
+                //insert cost effects here
+
+                let polynomial = new Decimal(tmp[this.layer].buyables[this.id].exponentialBase)
+                polynomial = polynomial.pow(timesBought).sub(1)
+                polynomial = polynomial.div(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                totalCost = totalCost.mul(polynomial)
+                return [totalCost, timesBought]
+            },
+            style() {
+                return {
+                    "width": "300px",
+                    "height": "120px",
+                }
+            },
+        },
+        131: {
+            base() {return new Decimal("1e63")},
+            exponentialBase() {
+                let init = new Decimal("5000")
+                return init
+            },
+            cost(x) {
+                let base = tmp[this.layer].buyables[this.id].base
+                let expbase = tmp[this.layer].buyables[this.id].exponentialBase
+                let multi = new Decimal(expbase).pow(x)
+
+                let final = base.mul(multi)
+
+                return final //if you add anything to the cost formula, make sure to update the buymax()!
+                //do this by using the reciprocoal function, and right after let timesBought
+                //also, after the line after initializing totalCost, use it with same function
+            },
+            title: "Power Uranus Generators",
+            display() {
+                let added = "Not u"
+                if (getBuyableAmount(this.layer, this.id).gte(1)) added = "U"
+                return "On first purchase: unlock Uranus Generators." + "\n" + "On all other purchases: x" + format(tmp[this.layer].buyables[this.id].effectBase) + " Uranus Generator power and Ametrine and +1 Uranus Generator." + "\n" + added + "nlocked!" + "\n" + "Cost: " + format(this.cost())
+            },
+            canAfford() { return player[this.layer].points.gte(this.cost()) },
+            buy() {
+                if (hasMilestone("pf", 20)){
+                    let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
+                    let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
+                } else {
+                    player[this.layer].points = player[this.layer].points.sub(this.cost())
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                }
+
+                player.pf.uranusGen = player.pf.uranusGen.add(1)
+            },
+            effectBase() {
+                let base = new Decimal(2)
+                return base
+            },
+            effect(x) {
+                let amt = x
+                let base = tmp[this.layer].buyables[this.id].effectBase
+
+                let effect = base.pow(amt.sub(1))
+                effect = effect.mul(buyableEffect("pf", 132))
+                if (player.d.points.gte(6)) effect = effect.pow(1.01)
+                
+                let softcap = new Decimal(0.5)
+                let softcapStart = new Decimal("1e1000")
+
+                if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
+
+                return Decimal.max(effect, new Decimal(1))
+            },
+            buyMax() {
+                let timesBought = player[this.layer].points
+                //insert cost effects here
+
+                timesBought = timesBought.mul(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].base)
+                timesBought = timesBought.div(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+                timesBought = timesBought.add(1).log(tmp[this.layer].buyables[this.id].exponentialBase)
+                timesBought = timesBought.floor()
+
+                let totalCost = tmp[this.layer].buyables[this.id].base
+                totalCost = totalCost.mul(tmp[this.layer].buyables[this.id].exponentialBase.pow(getBuyableAmount(this.layer, this.id)))
+
+                //insert cost effects here
+
+                let polynomial = new Decimal(tmp[this.layer].buyables[this.id].exponentialBase)
+                polynomial = polynomial.pow(timesBought).sub(1)
+                polynomial = polynomial.div(tmp[this.layer].buyables[this.id].exponentialBase.sub(1))
+                totalCost = totalCost.mul(polynomial)
+                return [totalCost, timesBought]
+            },
+            style() {
+                return {
+                    "width": "300px",
+                    "height": "120px",
+                }
+            },
+        },
+        132: {
+            base() {return new Decimal("1e175")},
+            exponentialBase() {
+                let init = new Decimal("1e5")
+                return init
+            },
+            cost(x) {
+                let base = tmp[this.layer].buyables[this.id].base
+                let expbase = tmp[this.layer].buyables[this.id].exponentialBase
+                let multi = new Decimal(expbase).pow(x)
+
+                let final = base.mul(multi)
+
+                return final //if you add anything to the cost formula, make sure to update the buymax()!
+                //do this by using the reciprocoal function, and right after let timesBought
+                //also, after the line after initializing totalCost, use it with same function
+            },
+            title: "Power Neptune Generators",
+            display() {
+                let added = "Not u"
+                if (getBuyableAmount(this.layer, this.id).gte(1)) added = "U"
+                return "On first purchase: unlock Neptune Generators." + "\n" + "On all other purchases: x" + format(tmp[this.layer].buyables[this.id].effectBase) + " all Generator powers and Planetary Fragments and +1 Neptune Generator." + "\n" + added + "nlocked!" + "\n" + "Cost: " + format(this.cost())
+            },
+            canAfford() { return player[this.layer].points.gte(this.cost()) },
+            buy() {
+                if (hasMilestone("pf", 20)){
+                    let cost = tmp[this.layer].buyables[this.id].buyMax()[0]
+                    let amount = tmp[this.layer].buyables[this.id].buyMax()[1]
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(amount))
+                } else {
+                    player[this.layer].points = player[this.layer].points.sub(this.cost())
+                    setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1))
+                }
+
+                player.pf.neptuneGen = player.pf.neptuneGen.add(1)
+            },
+            effectBase() {
+                let base = new Decimal(15)
+                if (hasMilestone("pf", 20)) base = new Decimal(25)
+                return base
+            },
+            effect(x) {
+                let amt = x
+                let base = tmp[this.layer].buyables[this.id].effectBase
+
+                let effect = base.pow(amt.sub(1))
+                if (player.d.points.gte(6)) effect = effect.pow(1.01)
+                
+                let softcap = new Decimal(0.5)
+                let softcapStart = new Decimal("1e1000")
 
                 if (effect.gte(softcapStart)) effect = effect.pow(softcap).mul(new Decimal(softcapStart).pow(decimalOne.sub(softcap))) //softcap
 
@@ -3235,6 +3781,7 @@ addLayer("pf", {
     },
 
     update(diff){
+        let layer = "pf"
         let mult
         tmp.pf.findMultsForResourcesExpedition_PFR()
 
@@ -3258,21 +3805,36 @@ addLayer("pf", {
 
             if (player.pf.currentTime.lte(0)) tmp.pf.giveResourcesFromExpedition_PFR()
         }
+    
+        player.pf.tentativeRealTime = player.pf.tentativeTime.div(player.pf.timewarp)
 
         //generators
-        player.pf.jupiterEffect = player.pf.jupiterGen.mul(buyableEffect("pf", 121))
-        player.pf.marsGen = player.pf.marsGen.add(player.pf.jupiterEffect.mul(diff))
+        player.pf.neptuneEffect = player.pf.neptuneGen.mul(buyableEffect("pf", 132))
+        if (player.pf.neptuneEffect.gte(player[layer].softcap1StartPG)) player.pf.neptuneEffect = player.pf.neptuneEffect.pow(player[layer].softcap1PG).mul(new Decimal(player[layer].softcap1StartPG).pow(decimalOne.sub(player[layer].softcap1PG)))
+        player.pf.uranusGen = player.pf.uranusGen.add(player.pf.neptuneEffect.mul(diff))
+        
+        player.pf.uranusEffect = player.pf.uranusGen.mul(buyableEffect("pf", 131))
+        if (player.pf.uranusEffect.gte(player[layer].softcap1StartPG)) player.pf.uranusEffect = player.pf.uranusEffect.pow(player[layer].softcap1PG).mul(new Decimal(player[layer].softcap1StartPG).pow(decimalOne.sub(player[layer].softcap1PG)))
+        player.pf.saturnGen = player.pf.saturnGen.add(player.pf.uranusEffect.mul(diff))
         
         player.pf.saturnEffect = player.pf.saturnGen.mul(buyableEffect("pf", 122))
+        if (player.pf.saturnEffect.gte(player[layer].softcap1StartPG)) player.pf.saturnEffect = player.pf.saturnEffect.pow(player[layer].softcap1PG).mul(new Decimal(player[layer].softcap1StartPG).pow(decimalOne.sub(player[layer].softcap1PG)))
         player.pf.jupiterGen = player.pf.jupiterGen.add(player.pf.saturnEffect.mul(diff))
+
+        player.pf.jupiterEffect = player.pf.jupiterGen.mul(buyableEffect("pf", 121))
+        if (player.pf.jupiterEffect.gte(player[layer].softcap1StartPG)) player.pf.jupiterEffect = player.pf.jupiterEffect.pow(player[layer].softcap1PG).mul(new Decimal(player[layer].softcap1StartPG).pow(decimalOne.sub(player[layer].softcap1PG)))
+        player.pf.marsGen = player.pf.marsGen.add(player.pf.jupiterEffect.mul(diff))
         
         player.pf.marsEffect = player.pf.marsGen.mul(buyableEffect("pf", 112))
+        if (player.pf.marsEffect.gte(player[layer].softcap1StartPG)) player.pf.marsEffect = player.pf.marsEffect.pow(player[layer].softcap1PG).mul(new Decimal(player[layer].softcap1StartPG).pow(decimalOne.sub(player[layer].softcap1PG)))
         player.pf.earthGen = player.pf.earthGen.add(player.pf.marsEffect.mul(diff))
 
         player.pf.earthEffect = player.pf.earthGen.mul(buyableEffect("pf", 111))
+        if (player.pf.earthEffect.gte(player[layer].softcap1StartPG)) player.pf.earthEffect = player.pf.earthEffect.pow(player[layer].softcap1PG).mul(new Decimal(player[layer].softcap1StartPG).pow(decimalOne.sub(player[layer].softcap1PG)))
         player.pf.venusGen = player.pf.venusGen.add(player.pf.earthEffect.mul(diff))
 
         player.pf.venusEffect = player.pf.venusGen.mul(buyableEffect("pf", 102))
+        if (player.pf.venusEffect.gte(player[layer].softcap1StartPG)) player.pf.venusEffect = player.pf.venusEffect.pow(player[layer].softcap1PG).mul(new Decimal(player[layer].softcap1StartPG).pow(decimalOne.sub(player[layer].softcap1PG)))
         player.pf.mercuryGen = player.pf.mercuryGen.add(player.pf.venusEffect.mul(diff))
 
         player.pf.mercuryEffect = player.pf.mercuryGen.mul(buyableEffect("pf", 101))
@@ -3282,10 +3844,14 @@ addLayer("pf", {
 
         //mul
         if (hasUpgrade("ar", 105)) mult = mult.mul(upgradeEffect("ar", 105))
+        if (hasUpgrade("pf", 137)) mult = mult.mul(upgradeEffect("pf", 137))
         //pow
         if (hasAchievement("pf", 11)) mult = mult.pow(1.05)
         if (hasUpgrade("pf", 115)) mult = mult.pow(upgradeEffect("pf", 115))
         if (player.d.points.gte(5)) mult = mult.pow(1.025)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
+            
+        if (mult.gte(player[layer].softcap1StartPP)) mult = mult.pow(player[layer].softcap1PP).mul(new Decimal(player[layer].softcap1StartPP).pow(decimalOne.sub(player[layer].softcap1PP)))
 
         player.pf.mercuryEffect = mult
         //==================
@@ -3294,7 +3860,59 @@ addLayer("pf", {
         mult = new Decimal(1)
         mult = player.pf.planetPower.pow(25)
         if (getClickableState("pf", 111)) mult = mult.pow(15)
+        if (hasMilestone("pb", 9)) mult = mult.pow(player.pb.e4)
         player.pf.planetPowerEffect = mult.add(1)
+
+        //automation
+        let automationBooleanBuyable = false
+
+        if (hasMilestone("pb", 13)) automationBooleanBuyable = true
+
+        if (automationBooleanBuyable){
+            let layer = "pf"
+            let list = [11, 12, 13, 21, 22, 23, 31, 32]
+            if (hasMilestone("pf", 20)) list.push(101, 102, 111, 112, 121, 122, 131, 132)
+            for (const id of list){
+                if (canBuyBuyable(layer, id) && tmp[layer].buyables[id].unlocked) {
+                    tmp[layer].buyables[id].buy()
+                }
+            }
+        }
+
+        //19th
+        if (hasMilestone("pf", 18)){
+            player.pf.stone = player.pf.stone.add(player.pf.stoneGain.mul(diff))
+            player.pf.copper = player.pf.copper.add(player.pf.copperGain.mul(diff))
+            player.pf.iron = player.pf.iron.add(player.pf.ironGain.mul(diff))
+            player.pf.gold = player.pf.gold.add(player.pf.goldGain.mul(diff))
+            player.pf.diamond = player.pf.diamond.add(player.pf.diamondGain.mul(diff))
+            player.pf.emerald = player.pf.emerald.add(player.pf.emeraldGain.mul(diff))
+            player.pf.ruby = player.pf.ruby.add(player.pf.rubyGain.mul(diff))
+            player.pf.ametrine = player.pf.ametrine.add(player.pf.ametrineGain.mul(diff))
+        }
+
+
+        //softcap
+        mult = new Decimal("1e1500")
+        player.pf.softcap1Start = mult
+    
+        mult = new Decimal("0.25")
+        player.pf.softcap1 = mult
+
+        //softcapPP
+        mult = new Decimal("1e5000")
+        if (hasUpgrade("poly", 46)) mult = mult.mul(upgradeEffect("poly", 46))
+        player.pf.softcap1StartPP = mult
+    
+        mult = new Decimal("0.25")
+        player.pf.softcap1PP = mult
+        //softcapPG
+        mult = new Decimal("1e2000")
+        if (hasUpgrade("poly", 46)) mult = mult.mul(upgradeEffect("poly", 46))
+        player.pf.softcap1StartPG = mult
+    
+        mult = new Decimal("0.1")
+        player.pf.softcap1PG = mult
     },
 
     glowColor() {
@@ -3324,10 +3942,12 @@ addLayer("pf", {
         return false
     },
 
-    branches: [["pb", 1]],
+    branches: [["sta", 1], ["pb", 3]],
     tooltip() {
         let text = format(player.pf.points) + " Planetary Fragments (+" + format(getResetGain("pf")) + " Planetary Fragments on reset)"
+        if (player.pf.points.gte("1e1000")) text = format(player.pf.points) + " PF (+" + format(getResetGain("pf")) + " PF on reset)"
         if (inChallenge("ar", 23)) text = "You may not Planetary reset inside Arithmetic Challenge 6."
+        else if (player.pf.points.gte(player.pf.softcap1Start)) text += `<br>[FIRST SOFTCAP - ${format(player.pf.softcap1Start)} - ^${format(player.pf.softcap1)}]`
         return text
     },
 })

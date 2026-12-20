@@ -57,14 +57,19 @@ addLayer("p", {
         else mult = mult.mul(player[layer].effectPV1)
 
         if (hasMilestone(layer, 4)) mult = mult.mul(player.ar.functionE3)
+        if (hasChallenge(layer, 23)) mult = mult.mul("1e10000")
 
         layer = "poly"
         if (hasUpgrade(layer, 24)) mult = mult.mul("1e10")
         if (hasUpgrade(layer, 115)) mult = mult.mul("1e100")
+
+        layer = "sta"
+        if (hasUpgrade(layer, 11)) mult = mult.mul("1e1000")
         //exp 
         layer = "d"
         if (player.d.points.gte(1)) mult = mult.pow(1.05)
         if (player.d.points.gte(5)) mult = mult.pow(1.025)
+        if (player.d.points.gte(6)) mult = mult.pow(1.01)
     
         layer = "poly"
         if (hasUpgrade(layer, 23)) mult = mult.pow(1.1)
@@ -630,15 +635,19 @@ addLayer("p", {
 
         let mult
         mult = new Decimal(0.25)
+        if (inChallenge("pb", 31)) mult = new Decimal(0.01)
         player.p.softcap1 = mult
         
         mult = new Decimal("1e1000")
+        if (inChallenge("pb", 31)) mult = new Decimal("1e100")
         player.p.softcap1Start = mult
 
-        //softcap
-        mult = new Decimal("1e1000")
-        if (hasMilestone("p", 15)) mult = mult.mul("1e250")
-        player.p.softcap1Start = mult
+        mult = new Decimal(0.1)
+        player.p.softcap2 = mult
+        
+        mult = new Decimal("e1e5")
+        mult = mult.mul(tmp.pb.challenges[31].rewardEffect)
+        player.p.softcap2Start = mult
     },
 
     glowColor() {
