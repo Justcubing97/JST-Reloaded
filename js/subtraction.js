@@ -803,7 +803,7 @@ addLayer("sub", {
             onClick() {
                 let list = [11, 12, 13, 14, 21, 22, 23, 24, 31, 32, 33, 34, 41, 42, 43, 44]
                 list.forEach(function(id){
-                    if (tmp.sub.clickables[id].unlocked) setClickableState("sub", id, false)
+                    setClickableState("sub", id, false)
                 })
             },
             style() {
