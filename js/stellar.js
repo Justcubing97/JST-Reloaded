@@ -15,12 +15,13 @@ addLayer("sta", {
 		style.background = "linear-gradient( rgb(255, 153, 0), rgb(255, 102, 0))";
 		return style;
 	},
+    resetDescription: "Form ",
     requires: new Decimal("1e1600"), // Can be a function that takes requirement increases into account
     resource: "Stars", // Name of prestige currency
     baseResource: "Planetary Fragments", // Name of resource prestige is based on
     baseAmount() {return player.pf.points}, // Get the current amount of baseResource
     type: "normal", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
-    exponent: 0.005, // Prestige currency exponent
+    exponent: 0.0025, // Prestige currency exponent
     gainMult() { // Calculate the multiplier for main currency from bonuses
         let layer;
         let mult = new Decimal(1)

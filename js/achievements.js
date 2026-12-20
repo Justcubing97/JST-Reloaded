@@ -307,7 +307,7 @@ addLayer("a", {
         },
         66: {
             name: "Terrestrial Planet Power",
-            done() {return player.pf.marsGen},
+            done() {return player.pf.marsGen.gte(1)},
             unlocked() {return true},
             tooltip() {return "Have a Mars Generator."},
         },
@@ -491,6 +491,15 @@ addLayer("a", {
             done() {return player.pb.challenges[11] >= 50},
             unlocked() {return true},
             tooltip() {return "Fully complete Booster Challenge 1. There it is."},
+        },
+        102: {
+            name: "Light in an Empty Universe",
+            done() {return player.sta.points.gte(1)},
+            unlocked() {return true},
+            tooltip() {return "Form 1 Star."},
+            style() {return {
+                "border-color": "cyan"
+            }},
         },
     },
 

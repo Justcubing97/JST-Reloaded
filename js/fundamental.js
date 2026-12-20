@@ -266,7 +266,7 @@ addLayer("f", {
 
                 base = base.pow(expbase).add(1).log(logbase).add(1)
                 
-                if (hasAchievement("a", 13)) base = base.pow(50)
+                if (hasAchievement("a", 55)) base = base.pow(50)
 
                 let softcap = new Decimal(0.25)
                 let softcapStart = new Decimal("1e100")

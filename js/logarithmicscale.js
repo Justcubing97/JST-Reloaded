@@ -10,6 +10,12 @@ addLayer("ls", {
         t4: new Decimal(0),
         t5: new Decimal(0),
         t6: new Decimal(0),
+        t7: new Decimal(0),
+        t8: new Decimal(0),
+        t9: new Decimal(0),
+        t10: new Decimal(0),
+        
+        superlog: new Decimal(0),
     }},
     color: "rgb(97,97,97)",
     resource: "Achievement Power",
@@ -26,6 +32,7 @@ addLayer("ls", {
         ["display-text", "Each tier is determined by the log10() of the tier below it."],
         "blank",
         ["display-text", "<b>Tier 0 Points is a product of all important currencies along with challenge multipliers, buyable effects, and other things.</b>"],
+        ["display-text", "<i>The Roman Numeral layer is not included because it falls under AC6.</i>"],
         "blank",
         "h-line",
         "blank",
@@ -36,6 +43,11 @@ addLayer("ls", {
         ["display-text", function(){return `You have <h2 style="color: rgb(97, 97, 97); text-shadow: 0px 0px 10px rgb(97, 97, 97)">${format(player.ls.t4)}</h2> Tier 4 Points`}],
         ["display-text", function(){return `You have <h2 style="color: rgb(97, 97, 97); text-shadow: 0px 0px 10px rgb(97, 97, 97)">${format(player.ls.t5)}</h2> Tier 5 Points`}],
         ["display-text", function(){return `You have <h2 style="color: rgb(97, 97, 97); text-shadow: 0px 0px 10px rgb(97, 97, 97)">${format(player.ls.t6)}</h2> Tier 6 Points`}],
+        ["display-text", function(){return `You have <h2 style="color: rgb(97, 97, 97); text-shadow: 0px 0px 10px rgb(97, 97, 97)">${format(player.ls.t7)}</h2> Tier 7 Points`}],
+        ["display-text", function(){return `You have <h2 style="color: rgb(97, 97, 97); text-shadow: 0px 0px 10px rgb(97, 97, 97)">${format(player.ls.t8)}</h2> Tier 8 Points`}],
+        ["display-text", function(){return `You have <h2 style="color: rgb(97, 97, 97); text-shadow: 0px 0px 10px rgb(97, 97, 97)">${format(player.ls.t9)}</h2> Tier 9 Points`}],
+        ["display-text", function(){return `You have <h2 style="color: rgb(55, 55, 55); text-shadow: 0px 0px 10px rgb(55, 55, 55)">${format(player.ls.t10)}</h2> Tier 10 Points`}],
+        ["display-text", function(){return `You have <h2 style="color: rgb(32, 32, 32); text-shadow: 0px 0px 10px rgb(32, 32, 32)">${format(player.ls.superlog)}</h2> Superlog Points`}],
         "blank",
         "h-line",
         "blank",
@@ -57,7 +69,10 @@ addLayer("ls", {
         ["display-text", function(){return `<span style="color: rgb(153,255,204)">Polygon Proliferation (Number Core buyable): x${format(buyableEffect("nc", 13).pow(100))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(153,255,204)">Doing It Later (Number Core buyable): x${format(buyableEffect("nc", 21).pow(100))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(153,255,204)">Overclocked Generators (Number Core buyable): x${format(buyableEffect("nc", 22).pow(750))}</span>`}],
-        ["display-text", function(){return `<span style="color: rgb(153,255,204)">Rigged Roulette Table (Number Core buyable): x${format(buyableEffect("nc", 23).mul(500).pow(1000))}</span>`}],
+        ["display-text", function(){
+            if (buyableEffect("nc", 23).gt(1)) return `<span style="color: rgb(153,255,204)">Rigged Roulette Table (Number Core buyable): x${format(buyableEffect("nc", 23).mul(500).pow(1000))}</span>`
+            return `<span style="color: rgb(153,255,204)">Rigged Roulette Table (Number Core buyable): x1.000</span>`
+        }],
         ["display-text", function(){return `<span style="color: rgb(153,255,0)">Core Boosters: x${format(player.cb.points.add(1).pow(100))}</span>`}],
         ["display-text", function(){
             if (hasUpgrade("cb", 11)) return `<span style="color: rgb(153,255,0)">Core Booster effect 1: x${format(player.cb.e1.add(1).pow(80))}</span>`
@@ -132,7 +147,7 @@ addLayer("ls", {
             return `<span style="color: rgb(255,0,102)">Arithmetic Challenge 5: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasChallenge("ar", 23)) return `<span style="color: rgb(153,0,0)">Arithmetic Challenge 6: x1.000e600,000</span>`
+            if (hasChallenge("ar", 23)) return `<span style="color: rgb(153,0,0)">Arithmetic Challenge 6: x1.000e6,000,000</span>`
             return `<span style="color: rgb(153,0,0)">Arithmetic Challenge 6: x1.000</span>`
         }],
         "blank",
@@ -157,7 +172,7 @@ addLayer("ls", {
         }],
         ["display-text", function(){
             if (player.poly.area.gt(1)) return `<span style="color: rgb(153,51,153)">Area: x${format(player.poly.area.add(1).pow(50))}</span>`
-            return `<span style="color: rgb(153,51,153)">Area: x${format(player.poly.area.add(1).pow(50))}</span>`
+            return `<span style="color: rgb(153,51,153)">Area: x1.000</span>`
         }],
         ["display-text", function(){return `<span style="color: rgb(51,51,255)">Compass level: x${format(buyableEffect("poly", 201).pow(100))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(51,51,255)">Straightedge level: x${format(buyableEffect("poly", 202).pow(75))}</span>`}],
@@ -191,43 +206,43 @@ addLayer("ls", {
         ["display-text", function(){return `<span style="color: rgb(204,255,255)">Uranus Generators: x${format(player.pf.uranusGen.add(1).pow(6))}</span>`}],
         ["display-text", function(){return `<span style="color: rgb(204,255,255)">Neptune Generators: x${format(player.pf.neptuneGen.add(1).pow(6))}</span>`}],
         ["display-text", function(){
-            if (hasAchievement("pf", 11)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 1: x1.000e10000</span>`
+            if (hasAchievement("pf", 11)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 1: x1.000e100,000</span>`
             return `<span style="color: rgb(153,255,255)">Planetary Challenge 1: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasAchievement("pf", 12)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 2: x1.000e10000</span>`
+            if (hasAchievement("pf", 12)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 2: x1.000e100,000</span>`
             return `<span style="color: rgb(153,255,255)">Planetary Challenge 2: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasAchievement("pf", 13)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 3: x1.000e10000</span>`
+            if (hasAchievement("pf", 13)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 3: x1.000e100,000</span>`
             return `<span style="color: rgb(153,255,255)">Planetary Challenge 3: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasAchievement("pf", 14)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 4: x1.000e10000</span>`
+            if (hasAchievement("pf", 14)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 4: x1.000e100,000</span>`
             return `<span style="color: rgb(153,255,255)">Planetary Challenge 4: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasAchievement("pf", 21)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 5: x1.000e10000</span>`
+            if (hasAchievement("pf", 21)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 5: x1.000e100,000</span>`
             return `<span style="color: rgb(153,255,255)">Planetary Challenge 5: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasAchievement("pf", 22)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 6: x1.000e10000</span>`
+            if (hasAchievement("pf", 22)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 6: x1.000e100,000</span>`
             return `<span style="color: rgb(153,255,255)">Planetary Challenge 6: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasAchievement("pf", 23)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 7: x1.000e10000</span>`
+            if (hasAchievement("pf", 23)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 7: x1.000e100,000</span>`
             return `<span style="color: rgb(153,255,255)">Planetary Challenge 7: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasAchievement("pf", 24)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 8: x1.000e10000</span>`
+            if (hasAchievement("pf", 24)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 8: x1.000e100,000</span>`
             return `<span style="color: rgb(153,255,255)">Planetary Challenge 8: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasAchievement("pf", 31)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 9: x1.000e10000</span>`
+            if (hasAchievement("pf", 31)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 9: x1.000e100,000</span>`
             return `<span style="color: rgb(153,255,255)">Planetary Challenge 9: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasAchievement("pf", 32)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 10: x1.000e10000</span>`
+            if (hasAchievement("pf", 32)) return `<span style="color: rgb(153,255,255)">Planetary Challenge 10: x1.000e100,000</span>`
             return `<span style="color: rgb(153,255,255)">Planetary Challenge 10: x1.000</span>`
         }],
         
@@ -249,7 +264,7 @@ addLayer("ls", {
             return `<span style="color: rgb(102, 153, 255)">Planetary Booster effect 4: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasMilestone("pb", 11)) return `<span style="color: rgb(102, 153, 255">Planetary Booster effect 5: x${format(player.pb.e3.add(1).pow(85))}</span>`
+            if (hasMilestone("pb", 11)) return `<span style="color: rgb(102, 153, 255">Planetary Booster effect 5: x${format(player.pb.e5.add(1).pow(85))}</span>`
             return `<span style="color: rgb(102, 153, 255)">Planetary Booster effect 5: x1.000</span>`
         }],
         ["display-text", function(){
@@ -257,8 +272,25 @@ addLayer("ls", {
             return `<span style="color: rgb(102, 153, 255)">Planetary Booster effect 6: x1.000</span>`
         }],
         ["display-text", function(){
-            if (hasMilestone("pf", 21)) return `<span style="color: rgb(102, 153, 255">Planetary Booster effect 7: x${format(Decimal.pow(100, player.pb.e6.add(1).mul(150)))}</span>`
+            if (hasMilestone("pf", 21)) return `<span style="color: rgb(102, 153, 255">Planetary Booster effect 7: x${format(Decimal.pow(100, player.pb.e7.add(1).mul(150)))}</span>`
             return `<span style="color: rgb(102, 153, 255)">Planetary Booster effect 7: x1.000</span>`
+        }],
+        ["display-text", function(){return `<span style="color: rgb(102, 153, 255)">Total Challenge Completions: x${format(player.pb.totalCCs.add(1).pow(player.pb.totalCCs.add(1).pow(1.25)))}</span>`}],
+        ["display-text", function(){
+            if (player.pb.challenges[11] > 0) return `<span style="color: rgb(102, 153, 255">Booster Challenge 1: x${format(Decimal.pow("1e5000", player.pb.challenges[11]))}</span>`
+            return `<span style="color: rgb(102, 153, 255)">Booster Challenge 1: x1.000</span>`
+        }],
+        ["display-text", function(){
+            if (player.pb.challenges[21] > 0) return `<span style="color: rgb(102, 153, 255">Booster Challenge 2: x${format(Decimal.pow("1e5000", player.pb.challenges[21]))}</span>`
+            return `<span style="color: rgb(102, 153, 255)">Booster Challenge 2: x1.000</span>`
+        }],
+        ["display-text", function(){
+            if (player.pb.challenges[31] > 0) return `<span style="color: rgb(102, 153, 255">Booster Challenge 3: x${format(Decimal.pow("1e5000", player.pb.challenges[31]))}</span>`
+            return `<span style="color: rgb(102, 153, 255)">Booster Challenge 3: x1.000</span>`
+        }],
+        ["display-text", function(){
+            if (player.pb.challenges[41] > 0) return `<span style="color: rgb(102, 153, 255">Booster Challenge 4: x${format(Decimal.pow("1e5000", player.pb.challenges[41]))}</span>`
+            return `<span style="color: rgb(102, 153, 255)">Booster Challenge 4: x1.000</span>`
         }],
     ],
 
@@ -276,11 +308,15 @@ addLayer("ls", {
         if (buyableEffect("nc", 12).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("nc", 12).pow(8))
         if (buyableEffect("nc", 13).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("nc", 13).pow(100))
         if (buyableEffect("nc", 21).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("nc", 21).pow(100))
+        if (buyableEffect("nc", 22).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("nc", 22).pow(750))
+        if (buyableEffect("nc", 23).gte(1) && buyableEffect("nc", 23).gt(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("nc", 23).mul(500).pow(1000))
             
         if (player.cb.points.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.points.add(1).pow(100))
         if (hasUpgrade("cb", 11) && player.cb.e1.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.e1.add(1).pow(80))
         if (hasUpgrade("cb", 13) && player.cb.e2.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.e2.add(1).pow(85))
         if (hasUpgrade("cb", 15) && player.cb.e3.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.e3.add(1).pow(8))
+        if (hasAchievement("pf", 13) && player.cb.e4.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.e4.add(1).pow(25))
+        if (hasMilestone("pb", 3) && player.cb.e5.add(1).gte(1)) player.ls.t0 = player.ls.t0.mul(player.cb.e5.add(1).pow(player.cb.e5.add(1).mul(50)).pow(2))
 
         if (player.add.points.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.points.add(1).pow(1.75))
         if (player.add.additionTypeFunda.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.additionTypeFunda.add(1).pow(3))
@@ -288,6 +324,7 @@ addLayer("ls", {
         if (player.add.additionTypePoint.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.additionTypePoint.add(1).pow(3))
         if (player.add.additionTypeNC.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.additionTypeNC.add(1).pow(3))
         if (player.add.additionTypeArith.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.additionTypeArith.add(1).pow(3))
+        if (player.add.additionTypeAC6.gte(1)) player.ls.t0 = player.ls.t0.mul(player.add.additionTypeAC6.add(1).pow(3))
         if (buyableEffect("add", 11).gte(1)) player.ls.t0 = player.ls.t0.mul(buyableEffect("add", 11).pow(5))
             
         if (player.sub.points.gte(1)) player.ls.t0 = player.ls.t0.mul(player.sub.points.add(1).pow(2.5))
@@ -317,6 +354,7 @@ addLayer("ls", {
         if (hasChallenge("ar", 13)) player.ls.t0 = player.ls.t0.mul("1e300")
         if (hasChallenge("ar", 21)) player.ls.t0 = player.ls.t0.mul("1e400")
         if (hasChallenge("ar", 22)) player.ls.t0 = player.ls.t0.mul("1e500")
+        if (hasChallenge("ar", 23)) player.ls.t0 = player.ls.t0.mul("1e6000000")
             
         if (player.poly.points.gte(1)) player.ls.t0 = player.ls.t0.mul(player.poly.points.add(1).pow(5))
         if (player.poly.vertices.gte(1)) player.ls.t0 = player.ls.t0.mul(player.poly.vertices.add(1).pow(3.5))
@@ -343,7 +381,45 @@ addLayer("ls", {
         if (player.pf.iron.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.iron.add(1).pow(5))
         if (player.pf.gold.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.gold.add(1).pow(5.5))
         if (player.pf.diamond.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.diamond.add(1).pow(6))
-        
+        if (player.pf.emerald.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.emerald.add(1).pow(6.5))
+        if (player.pf.ruby.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.ruby.add(1).pow(7))
+        if (player.pf.ametrine.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.ametrine.add(1).pow(8))
+        if (player.pf.planetPower.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.planetPower.add(1).pow(3))
+        if (player.pf.mercuryGen.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.mercuryGen.add(1).pow(4))
+        if (player.pf.venusGen.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.venusGen.add(1).pow(4))
+        if (player.pf.earthGen.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.earthGen.add(1).pow(4))
+        if (player.pf.marsGen.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.marsGen.add(1).pow(4))
+        if (player.pf.jupiterGen.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.jupiterGen.add(1).pow(6))
+        if (player.pf.saturnGen.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.saturnGen.add(1).pow(6))
+        if (player.pf.uranusGen.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.uranusGen.add(1).pow(6))
+        if (player.pf.neptuneGen.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pf.neptuneGen.add(1).pow(6))
+
+        if (hasAchievement("pf", 11)) player.ls.t0 = player.ls.t0.mul("1e100000")
+        if (hasAchievement("pf", 12)) player.ls.t0 = player.ls.t0.mul("1e100000")
+        if (hasAchievement("pf", 13)) player.ls.t0 = player.ls.t0.mul("1e100000")
+        if (hasAchievement("pf", 14)) player.ls.t0 = player.ls.t0.mul("1e100000")
+        if (hasAchievement("pf", 21)) player.ls.t0 = player.ls.t0.mul("1e100000")
+        if (hasAchievement("pf", 22)) player.ls.t0 = player.ls.t0.mul("1e100000")
+        if (hasAchievement("pf", 23)) player.ls.t0 = player.ls.t0.mul("1e100000")
+        if (hasAchievement("pf", 24)) player.ls.t0 = player.ls.t0.mul("1e100000")
+        if (hasAchievement("pf", 31)) player.ls.t0 = player.ls.t0.mul("1e100000")
+        if (hasAchievement("pf", 32)) player.ls.t0 = player.ls.t0.mul("1e100000")
+            
+        if (player.pb.points.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pb.points.add(1).pow(75))
+        if (hasMilestone("pb", 1)) player.ls.t0 = player.ls.t0.mul(player.pb.e1.add(1).pow(75))
+        if (hasMilestone("pb", 3)) player.ls.t0 = player.ls.t0.mul(player.pb.e2.add(1).pow(150))
+        if (hasMilestone("pb", 6)) player.ls.t0 = player.ls.t0.mul(player.pb.e3.add(1).pow(100))
+        if (hasMilestone("pb", 9)) player.ls.t0 = player.ls.t0.mul(player.pb.e4.add(1).pow(player.pb.e4.pow(2)))
+        if (hasMilestone("pb", 11)) player.ls.t0 = player.ls.t0.mul(player.pb.e5.add(1).pow(85))
+        if (hasMilestone("pb", 15)) player.ls.t0 = player.ls.t0.mul(Decimal.pow(50, player.pb.e6.add(1).mul(100)))
+        if (hasMilestone("pf", 21)) player.ls.t0 = player.ls.t0.mul(Decimal.pow(100, player.pb.e7.add(1).mul(150)))
+            
+        if (player.pb.totalCCs.gte(1)) player.ls.t0 = player.ls.t0.mul(player.pb.totalCCs.add(1).pow(player.pb.totalCCs.add(1).pow(1.25)))
+        if (player.pb.challenges[11] > 0) player.ls.t0 = player.ls.t0.mul(Decimal.pow("1e5000", player.pb.challenges[11]))
+        if (player.pb.challenges[21] > 0) player.ls.t0 = player.ls.t0.mul(Decimal.pow("1e5000", player.pb.challenges[21]))
+        if (player.pb.challenges[31] > 0) player.ls.t0 = player.ls.t0.mul(Decimal.pow("1e5000", player.pb.challenges[31]))
+        if (player.pb.challenges[41] > 0) player.ls.t0 = player.ls.t0.mul(Decimal.pow("1e5000", player.pb.challenges[41]))
+            
         //=====
         if (player.ls.t0.gt(0)) player.ls.t1 = player.ls.t0.add(1).log(10)
         if (player.ls.t1.gt(0)) player.ls.t2 = player.ls.t1.add(1).log(10)
@@ -351,5 +427,11 @@ addLayer("ls", {
         if (player.ls.t3.gt(0)) player.ls.t4 = player.ls.t3.add(1).log(10)
         if (player.ls.t4.gt(0)) player.ls.t5 = player.ls.t4.add(1).log(10)
         if (player.ls.t5.gt(0)) player.ls.t6 = player.ls.t5.add(1).log(10)
+        if (player.ls.t6.gt(0)) player.ls.t7 = player.ls.t6.add(1).log(10)
+        if (player.ls.t7.gt(0)) player.ls.t8 = player.ls.t7.add(1).log(10)
+        if (player.ls.t8.gt(0)) player.ls.t9 = player.ls.t8.add(1).log(10)
+        if (player.ls.t9.gt(0)) player.ls.t10 = player.ls.t9.add(1).log(10)
+            
+        if (player.ls.t0.gt(0)) player.ls.superlog = player.ls.t0.add(1).slog(10)
     },
 })
