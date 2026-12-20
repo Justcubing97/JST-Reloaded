@@ -17,7 +17,7 @@ let VERSION = {
 }
 
 let changelog = `<h1>Changelog:</h1><br>
-	<h2>v2.2</h2><br>
+	<h2>v3.0</h2><br>
         - Fixed \"Mutual Relationship\" giving a much higher multiplier than intended <br>
         - Expanded the Logarithmic Scale to 10 Tiers <br>
 		- Added the entire Planetary layer <br>
