@@ -18,7 +18,8 @@ let VERSION = {
 
 let changelog = `<h1>Changelog:</h1><br>
 	<h2>v2.2</h2><br>
-		- Added ?? <br>
+		- Added the entire Planetary layer <br>
+        - Added Chapter 2 of the story <br>
         - Adjusted cost scaling for Quality Upgrade Grid Upgrades <br>
         - Core Booster effects, Length/Width/Area, and Dimensions no longer affect Tier 0 Points when they're not unlocked <br>
 		- Changed Expedition layout <br><br>
