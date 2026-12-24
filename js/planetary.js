@@ -2704,7 +2704,7 @@ addLayer("pf", {
                     "height": "120px",
                 }
             },
-            unlocked() {return hasUpgrade("pf", 23)},
+            unlocked() {return hasUpgrade("pf", 15)},
         },
         22: {
             base() {return new Decimal("15")},
@@ -2986,7 +2986,7 @@ addLayer("pf", {
                     "height": "120px",
                 }
             },
-            unlocked() {return hasUpgrade("f", 57)},
+            unlocked() {return hasUpgrade("pf", 27)},
         },
         32: {
             base() {return new Decimal("50e6")},
@@ -3080,7 +3080,7 @@ addLayer("pf", {
                     "height": "120px",
                 }
             },
-            unlocked() {return hasUpgrade("pf", 27)},
+            unlocked() {return hasUpgrade("f", 57)},
         },
 
         //generators
