@@ -2023,7 +2023,7 @@ addLayer("pf", {
                     "font-size": "15px",
                 }
             },
-            tooltip() {return "This will set Mercury, Venus, Earth, and Mars Generators to 1, multiply their powers to 100, and reset Planet Power."},
+            tooltip() {return "This will set Mercury, Venus, Earth, and Mars Generators to 1, set their powers to x1, and reset Planet Power."},
         },
         112: {
             title() {
@@ -3125,6 +3125,7 @@ addLayer("pf", {
                 return base
             },
             effect(x) {
+                if (getClickableState("pf", 111)) return new Decimal(1)
                 let amt = x
                 let base = tmp[this.layer].buyables[this.id].effectBase
 
@@ -3215,6 +3216,7 @@ addLayer("pf", {
                 return base
             },
             effect(x) {
+                if (getClickableState("pf", 111)) return new Decimal(1)
                 let amt = x
                 let base = tmp[this.layer].buyables[this.id].effectBase
 
@@ -3303,6 +3305,7 @@ addLayer("pf", {
                 return base
             },
             effect(x) {
+                if (getClickableState("pf", 111)) return new Decimal(1)
                 let amt = x
                 let base = tmp[this.layer].buyables[this.id].effectBase
 
@@ -3393,6 +3396,7 @@ addLayer("pf", {
                 return base
             },
             effect(x) {
+                if (getClickableState("pf", 111)) return new Decimal(1)
                 let amt = x
                 let base = tmp[this.layer].buyables[this.id].effectBase
 
@@ -3841,15 +3845,17 @@ addLayer("pf", {
         
         mult = player.pf.mercuryEffect
         //put pp boosts here
+        if (!getClickableState("pf", 111)) {
+            //mul
+            if (hasUpgrade("ar", 105)) mult = mult.mul(upgradeEffect("ar", 105))
+            if (hasUpgrade("pf", 137)) mult = mult.mul(upgradeEffect("pf", 137))
+            //pow
+            if (hasAchievement("pf", 11)) mult = mult.pow(1.05)
+            if (hasUpgrade("pf", 115)) mult = mult.pow(upgradeEffect("pf", 115))
+            if (player.d.points.gte(5)) mult = mult.pow(1.025)
+            if (player.d.points.gte(6)) mult = mult.pow(1.01)
 
-        //mul
-        if (hasUpgrade("ar", 105)) mult = mult.mul(upgradeEffect("ar", 105))
-        if (hasUpgrade("pf", 137)) mult = mult.mul(upgradeEffect("pf", 137))
-        //pow
-        if (hasAchievement("pf", 11)) mult = mult.pow(1.05)
-        if (hasUpgrade("pf", 115)) mult = mult.pow(upgradeEffect("pf", 115))
-        if (player.d.points.gte(5)) mult = mult.pow(1.025)
-        if (player.d.points.gte(6)) mult = mult.pow(1.01)
+        }
             
         if (mult.gte(player[layer].softcap1StartPP)) mult = mult.pow(player[layer].softcap1PP).mul(new Decimal(player[layer].softcap1StartPP).pow(decimalOne.sub(player[layer].softcap1PP)))
 
