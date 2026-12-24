@@ -2371,7 +2371,8 @@ addLayer("poly", {
 
         if (automationBooleanBuyable){
             let layer = "poly"
-            let list = [11, 12, 13]
+            let list = []
+            if (hasMilestone("div", 5) || hasUpgrade("pf", 123)) list.push(11, 12, 13)
             if (hasUpgrade("ar", 34) || hasUpgrade("pf", 131)) list.push(101, 102)
             if (hasChallenge("ar", 23)) list.push(103)
             if (hasUpgrade("pf", 132)) list.push(201, 202)

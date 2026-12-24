@@ -12,11 +12,13 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "3.0",
-	name: "Planetary layer full release",
+	num: "3.1",
+	name: "Automation fix",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+	<h2>v3.1</h2><br>
+        - Fixed Vertex buyables crashing the game when you automate another buyable type <br><br>
 	<h2>v3.0</h2><br>
         - Fixed \"Mutual Relationship\" giving a much higher multiplier than intended <br>
         - Expanded the Logarithmic Scale to 10 Tiers <br>
