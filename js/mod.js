@@ -13,12 +13,13 @@ let modInfo = {
 // Set your version in num and name
 let VERSION = {
 	num: "3.1",
-	name: "Automation fix",
+	name: "Fixes",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
 	<h2>v3.1</h2><br>
         - Fixed Expedition buyables not appearing with their respective currencies <br>
+        - PC1 no longer softlocks you post-first Star <br>
         - Fixed Vertex buyables crashing the game when you automate another buyable type <br><br>
 	<h2>v3.0</h2><br>
         - Fixed \"Mutual Relationship\" giving a much higher multiplier than intended <br>
